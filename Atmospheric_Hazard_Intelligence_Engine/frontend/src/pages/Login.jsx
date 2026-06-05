@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { intelligenceApi } from '../services/api';
 
 export default function Login({ onLogin }) {
   const [email, setEmail]       = useState('');
@@ -8,6 +9,10 @@ export default function Login({ onLogin }) {
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
   const [mounted, setMounted]   = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [isBiometricEnrolled, setIsBiometricEnrolled] = useState(localStorage.getItem('ahie_biometric_active') === 'true');
+  const [isBiometricPromptOpen, setIsBiometricPromptOpen] = useState(false);
+  const [biometricLoading, setBiometricLoading] = useState(false);
 
   useEffect(() => {
     setTimeout(() => setMounted(true), 50);
@@ -16,15 +21,78 @@ export default function Login({ onLogin }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setError('');
+    
+    if (failedAttempts >= 3) {
+      setError('Biometric Verification Required. Please use your fingerprint.');
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
-      if (email === 'admin@ahie.com' && password === 'admin123') {
-        onLogin({ email, name: 'Binz Admin' });
-      } else {
-        setError('Invalid credentials. Please try again.');
+    setTimeout(async () => {
+      try {
+        const response = await intelligenceApi.login(email, password);
+        
+        if (response.success) {
+          try {
+            await intelligenceApi.addSecurityLog({
+              email, event: 'Standard Login', status: 'Success', location: 'Narowal, PK', device: navigator.userAgent
+            });
+          } catch (logErr) { console.error('Logging failed:', logErr); }
+          
+          onLogin({ 
+            email: response.user.email, 
+            name: response.user.name,
+            role: response.user.role 
+          });
+        }
+      } catch (err) {
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        setError(`Invalid credentials. Attempt ${nextAttempts} of 3.`);
+        
+        try {
+          await intelligenceApi.addSecurityLog({
+            email, event: 'Login Attempt', status: `Failed (${nextAttempts}/3)`, location: 'Narowal, PK', device: navigator.userAgent
+          });
+        } catch (logErr) { console.error('Logging failed:', logErr); }
+
+        if (nextAttempts >= 3) {
+          setError('Security Lockout: Fingerprint verification required on this device.');
+        }
         setLoading(false);
       }
     }, 1500);
+  };
+
+  const verifyBiometric = async () => {
+    setBiometricLoading(true);
+    try {
+      const challenge = new Uint8Array(32);
+      window.crypto.getRandomValues(challenge);
+      
+      const getOptions = {
+        publicKey: {
+          challenge,
+          timeout: 60000,
+          userVerification: "required",
+        }
+      };
+
+      await navigator.credentials.get(getOptions);
+      
+      try {
+        await intelligenceApi.addSecurityLog({
+          email: email || 'admin@ahie.com', event: 'Biometric Login', status: 'Success', location: 'Narowal, PK', device: navigator.userAgent
+        });
+      } catch (logErr) { console.error('Logging failed:', logErr); }
+
+      onLogin({ email: email || 'admin@ahie.com', name: 'Binz Admin (Secured)' });
+    } catch (err) {
+      console.error(err);
+      setError('Verification cancelled or Bluetooth connection failed.');
+    } finally {
+      setBiometricLoading(false);
+    }
   };
 
   return (
@@ -300,11 +368,47 @@ export default function Login({ onLogin }) {
                   style={{ width: '15px', height: '15px', accentColor: '#10b981', cursor: 'pointer' }} />
                 <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: '13px' }}>Remember me</span>
               </label>
-              <a href="#" style={{ color: '#10b981', fontSize: '13px', textDecoration: 'none' }}>
-                Forgot password?
-              </a>
+              <button 
+                type="button" 
+                onClick={verifyBiometric}
+                style={{ 
+                  background: 'none', border: 'none', color: '#10b981', fontSize: '13px', 
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' 
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.77 7.77 5.5 5.5 0 0 1 7.77-7.77zm0 0L15.5 7.5m0 0l3 3m-3-3l-2.5-2.5"/>
+                </svg>
+                Passkey Access
+              </button>
             </div>
 
+            {/* Biometric Multi-Factor Auth */}
+            {failedAttempts >= 3 && (
+              <div style={{
+                marginTop: '10px', padding: '24px', borderRadius: '16px',
+                background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.2)',
+                textAlign: 'center', animation: 'pulse 2s infinite'
+              }}>
+                <div style={{ fontSize: '32px', marginBottom: '12px' }}>☝️</div>
+                <div style={{ color: '#fff', fontWeight: 800, fontSize: '15px', marginBottom: '8px' }}>Security Verification</div>
+                <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '12px', marginBottom: '20px' }}>
+                  Please place your finger on the sensor or use FaceID to unlock your session.
+                </p>
+                <button 
+                  type="button" 
+                  onClick={verifyBiometric}
+                  disabled={biometricLoading}
+                  style={{
+                    width: '100%', background: '#10b981', color: '#fff', border: 'none',
+                    borderRadius: '10px', padding: '12px', fontWeight: 700, cursor: 'pointer',
+                    boxShadow: '0 4px 12px rgba(16,185,129,0.2)'
+                  }}
+                >
+                  {biometricLoading ? 'Verifying...' : 'Verify Biometric'}
+                </button>
+              </div>
+            )}
 
             {/* Submit button */}
             <button type="submit" disabled={loading} style={{

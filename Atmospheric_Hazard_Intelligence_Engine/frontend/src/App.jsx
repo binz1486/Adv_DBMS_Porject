@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Analysis from './pages/Analysis';
 import Report from './pages/Report';
+import Security from './pages/Security';
 
 /** Routes with layout-aware padding (Analysis manages its own) */
 function MainContent() {
@@ -22,6 +23,7 @@ function MainContent() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/report" element={<Report />} />
+          <Route path="/security" element={<Security />} />
         </Routes>
       </div>
     </main>

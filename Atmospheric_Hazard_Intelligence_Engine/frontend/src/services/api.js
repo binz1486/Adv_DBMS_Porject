@@ -26,7 +26,36 @@ export const intelligenceApi = {
   getLocationById: (id) => api.get(`/locations/${id}`),
 
   // SQL Execution
-  executeQuery: (query) => api.post('/query', { query })
+  executeQuery: async (query) => {
+    const response = await api.post('/query', { query });
+    return response.data;
+  },
+
+  // Security Operations
+  getSecurityLogs: async (email) => {
+    const response = await api.get('/security/logs', { params: { email } });
+    return response.data;
+  },
+  addSecurityLog: async (logData) => {
+    const response = await api.post('/security/log', logData);
+    return response.data;
+  },
+  enrollPasskey: async (email, credentialId) => {
+    const response = await api.post('/security/enroll', { email, credentialId });
+    return response.data;
+  },
+  checkPasskeyStatus: async (email) => {
+    const response = await api.get(`/security/status/${email}`);
+    return response.data;
+  },
+  login: async (email, password) => {
+    const response = await api.post('/login', { email, password });
+    return response.data;
+  },
+  changePassword: async (email, newPassword) => {
+    const response = await api.post('/security/change-password', { email, newPassword });
+    return response.data;
+  }
 };
 
 export default api;

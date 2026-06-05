@@ -7,6 +7,7 @@ import { getPollutants } from '../controllers/pollutantController.js';
 import { getDisasters } from '../controllers/disasterController.js';
 import { getEmissions } from '../controllers/emissionController.js';
 import { executeQuery } from '../controllers/queryController.js';
+import * as securityController from '../controllers/securityController.js';
 
 const router = express.Router();
 
@@ -30,5 +31,13 @@ router.get('/pollutants', getPollutants);
 router.get('/disasters', getDisasters);
 router.get('/emissions', getEmissions);
 router.post('/query', executeQuery);
+
+// Security & Passkey Routes
+router.get('/security/logs', securityController.getLogs);
+router.post('/security/log', securityController.addLog);
+router.post('/security/enroll', securityController.enrollPasskey);
+router.get('/security/status/:email', securityController.checkPasskey);
+router.post('/login', securityController.login);
+router.post('/security/change-password', securityController.changePassword);
 
 export default router;
