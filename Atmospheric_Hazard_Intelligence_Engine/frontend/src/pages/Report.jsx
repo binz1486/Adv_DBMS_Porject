@@ -195,10 +195,17 @@ export default function Report() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [dbData, setDbData] = useState({});
   const [loading, setLoading] = useState(true);
-  const [reports, setReports] = useState([
-    { id: 1, date: "June 05, 2026", name: "Strategic Atmospheric Overview Q2", status: "Ready", tables: ['Air Quality', 'Weather'] },
-    { id: 2, date: "June 02, 2026", name: "Emission Impact Assessment", status: "Ready", tables: ['Emissions', 'Pollutants'] },
-  ]);
+  const [reports, setReports] = useState(() => {
+    const saved = localStorage.getItem('ahie_report_history');
+    return saved ? JSON.parse(saved) : [
+      { id: 1, date: "June 05, 2026", name: "Strategic Atmospheric Overview Q2", status: "Ready", tables: ['Air Quality', 'Weather'] },
+      { id: 2, date: "June 02, 2026", name: "Emission Impact Assessment", status: "Ready", tables: ['Emissions', 'Pollutants'] },
+    ];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('ahie_report_history', JSON.stringify(reports));
+  }, [reports]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -229,7 +236,52 @@ export default function Report() {
     fetchData();
   }, []);
 
-  const generatePDF = (report) => {
+  /* ─── Native PDF Visuals ─── */
+const drawPdfBarChart = (doc, x, y, width, height, data, title) => {
+  const padding = 15;
+  const chartWidth = width - (padding * 2);
+  const chartHeight = height - (padding * 2) - 10;
+  const barPadding = 4;
+  const bars = data.slice(0, 6); // Max 6 bars for readability
+  const maxVal = Math.max(...bars.map(b => b.value), 1);
+  
+  // Title
+  doc.setFontSize(10);
+  doc.setTextColor(100, 100, 100);
+  doc.text(title.toUpperCase(), x + padding, y + 10);
+  
+  // Background
+  doc.setDrawColor(240, 240, 240);
+  doc.setLineWidth(0.1);
+  doc.line(x + padding, y + padding + 15, x + padding, y + height - padding); // Y Axis
+  doc.line(x + padding, y + height - padding, x + width - padding, y + height - padding); // X Axis
+
+  const barWidth = (chartWidth / bars.length) - barPadding;
+  
+  bars.forEach((b, i) => {
+    const bHeight = (b.value / maxVal) * chartHeight;
+    const bX = x + padding + (i * (barWidth + barPadding)) + barPadding/2;
+    const bY = y + height - padding - bHeight;
+    
+    // Draw Bar
+    doc.setFillColor(b.color[0], b.color[1], b.color[2]);
+    doc.rect(bX, bY, barWidth, bHeight, 'F');
+    
+    // Label
+    doc.setFontSize(7);
+    doc.setTextColor(120, 120, 120);
+    const label = b.label.length > 10 ? b.label.substring(0, 8) + '..' : b.label;
+    doc.text(label, bX + (barWidth/2), y + height - padding + 5, { align: 'center' });
+    
+    // Value
+    doc.setTextColor(b.color[0], b.color[1], b.color[2]);
+    doc.text(Math.round(b.value).toString(), bX + (barWidth/2), bY - 2, { align: 'center' });
+  });
+
+  return height + 10;
+};
+
+const generatePDF = (report) => {
     const doc = new jsPDF();
     const purple = [139, 92, 246];
 
@@ -247,8 +299,36 @@ export default function Report() {
     let currentY = 60;
 
     report.tables.forEach(tableKey => {
-      const rows = dbData[tableKey];
+      const rows = dbData[tableKey] || [];
       const tableData = mapToTable(tableKey, rows);
+
+      // Add Visual if data exists
+      if (rows.length > 0) {
+        let chartData = [];
+        let chartTitle = "";
+        
+        if (tableKey === 'Air Quality') {
+          chartData = rows.slice(0, 6).map(r => ({ label: r.city_name, value: parseFloat(r.aqi_value), color: [16, 185, 129] }));
+          chartTitle = "Regional AQI Indices";
+        } else if (tableKey === 'Weather') {
+          chartData = rows.slice(0, 6).map(r => ({ label: r.city_name, value: parseFloat(r.temperature), color: [239, 68, 68] }));
+          chartTitle = "Thermal Gradient (°C)";
+        } else if (tableKey === 'Emissions') {
+          chartData = rows.slice(0, 6).map(r => ({ label: r.city_name, value: parseFloat(r.emission_rate), color: [139, 92, 246] }));
+          chartTitle = "Emission Load Analysis";
+        } else if (tableKey === 'Pollutants') {
+          chartData = rows.slice(0, 6).map(r => ({ label: r.city_name || 'Grid', value: parseFloat(r.co2_level), color: [6, 182, 212] }));
+          chartTitle = "CO2 Concentration Levels";
+        } else if (tableKey === 'Disaster Events') {
+          chartData = rows.slice(0, 6).map(r => ({ label: r.disaster_type, value: parseFloat(r.affected_area_km2), color: [249, 115, 22] }));
+          chartTitle = "Territorial Hazard Surface (km2)";
+        }
+        
+        if (chartData.length > 0) {
+          if (currentY > 180) { doc.addPage(); currentY = 20; }
+          currentY += drawPdfBarChart(doc, 14, currentY, 180, 50, chartData, chartTitle);
+        }
+      }
 
       doc.setFontSize(14);
       doc.setTextColor(purple[0], purple[1], purple[2]);

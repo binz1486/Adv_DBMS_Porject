@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AnalysisTabBar from '../components/core/AnalysisTabBar';
 import { AirQualityPanel } from '../components/analysisTabs/AirQualityPanel';
 import { AQIPanel }        from '../components/analysisTabs/AQIPanel';
@@ -42,9 +42,28 @@ function TabContent({ domain, view }) {
    MAIN ANALYSIS PAGE
 ═══════════════════════════════════════════════════════════════════ */
 export default function Analysis() {
-  const [openTabs, setOpenTabs] = useState([...ALL_TABS]);
-  const [activeTab, setActiveTab] = useState(ALL_TABS[0]);
+  const [openTabs, setOpenTabs] = useState(() => {
+    const saved = localStorage.getItem('ahie_open_tabs');
+    return saved ? JSON.parse(saved) : []; // Default to empty array as requested
+  });
+  
+  const [activeTab, setActiveTab] = useState(() => {
+    return localStorage.getItem('ahie_active_tab') || null;
+  });
+  
   const [activeView, setActiveView] = useState('Graphs');
+
+  useEffect(() => {
+    localStorage.setItem('ahie_open_tabs', JSON.stringify(openTabs));
+  }, [openTabs]);
+
+  useEffect(() => {
+    if (activeTab) {
+      localStorage.setItem('ahie_active_tab', activeTab);
+    } else {
+      localStorage.removeItem('ahie_active_tab');
+    }
+  }, [activeTab]);
 
   const handleClose = (tab) => {
     const next = openTabs.filter(t => t !== tab);
