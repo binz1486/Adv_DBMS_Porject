@@ -1,17 +1,58 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, RadialBarChart, RadialBar, XAxis, YAxis } from 'recharts';
-import { pollutantsData } from '../../data/dummyData';
+import { intelligenceApi } from '../../services/api';
 import { C, TT_STYLE, TICK, GRID, H, ChartBox } from '../core/AnalysisShared';
 
 export function PollutantsPanel({ view }) {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const pollKeys = ['co2_level','so2_level','no2_level','pm25_level','pm10_level','co_level'];
   const pollColors = { co2_level:'#10b981', so2_level:'#ef4444', no2_level:'#f59e0b', pm25_level:'#8b5cf6', pm10_level:'#3b82f6', co_level:'#06b6d4' };
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const response = await intelligenceApi.getPollutants();
+        setData(response.data);
+        setLoading(false);
+      } catch (err) {
+        console.error('Failed to fetch Pollutants data:', err);
+        setError('Chemical tracking link severed. Attempting reconnection...');
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const processPollutantData = () => {
+    // Map internal SQL keys to chart keys and ensure numeric values
+    return data.map(row => ({
+      city: row.city_name,
+      co2_level: parseFloat(row.co2_level),
+      so2_level: parseFloat(row.so2_level),
+      no2_level: parseFloat(row.no2_level),
+      pm25_level: parseFloat(row.pm25_level),
+      pm10_level: parseFloat(row.pm10_level),
+      co_level: parseFloat(row.co_level)
+    }));
+  };
+
+  if (loading) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>Scanning Regional Chemical Signatures...</div>;
+  if (error) return <div style={{ color: '#ef4444', padding: '40px', textAlign: 'center' }}>{error}</div>;
+  if (data.length === 0) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>No chemical intelligence records found.</div>;
+
+  const pollutantStats = processPollutantData();
+  const firstCity = pollutantStats[0] || {};
+  const pieData = pollKeys.map(k => ({ name: k.replace('_level','').toUpperCase(), value: firstCity[k] || 0, fill: pollColors[k] }));
+
   if (view === 'Graphs') return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="CO2 & SO2 by City" style={{ gridColumn:'span 2' }}>
+      <ChartBox title="CO2 & SO2 regional analysis" style={{ gridColumn:'span 2' }}>
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -21,9 +62,9 @@ export function PollutantsPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="PM2.5 Trend">
+      <ChartBox title="PM2.5 Density Map">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -31,9 +72,9 @@ export function PollutantsPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="PM10 vs CO">
+      <ChartBox title="Heavy Particulates vs CO">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -47,9 +88,9 @@ export function PollutantsPanel({ view }) {
 
   if (view === 'Histogram') return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Full Pollutant Distribution by City" style={{ gridColumn:'span 2' }}>
+      <ChartBox title="Aggregate Pollutant Matrix" style={{ gridColumn:'span 2' }}>
         <ResponsiveContainer width="100%" height={H + 40}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -57,9 +98,9 @@ export function PollutantsPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="CO2 Histogram">
+      <ChartBox title="CO2 Volume Histogram">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -67,9 +108,9 @@ export function PollutantsPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Hazardous Particulates (PM2.5 + PM10)">
+      <ChartBox title="Respiratory Risk (Particulates)">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={pollutantsData}>
+          <BarChart data={pollutantStats}>
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -81,11 +122,9 @@ export function PollutantsPanel({ view }) {
     </div>
   );
 
-  const lahore = pollutantsData.find(d => d.city === 'Lahore');
-  const pieData = pollKeys.map(k => ({ name: k.replace('_level','').toUpperCase(), value: lahore[k], fill: pollColors[k] }));
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Lahore Pollutant Composition (Pie)">
+      <ChartBox title={`${firstCity.city || 'Regional'} Chemical Composition`}>
         <ResponsiveContainer width="100%" height={H}>
           <PieChart>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -95,9 +134,9 @@ export function PollutantsPanel({ view }) {
           </PieChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Pollutant Radial (All Cities — PM2.5)">
+      <ChartBox title="Intelligence Radial — Strategic PM2.5 Mapping">
         <ResponsiveContainer width="100%" height={H}>
-          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={pollutantsData.map((d,i)=>({ name:d.city, value:d.pm25_level, fill:C[i%C.length] }))} startAngle={180} endAngle={0}>
+          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={pollutantStats.map((d,i)=>({ name:d.city, value:d.pm25_level, fill:C[i%C.length] }))} startAngle={180} endAngle={0}>
             <Tooltip contentStyle={TT_STYLE}/>
             <RadialBar dataKey="value" cornerRadius={4} animationDuration={1200}/>
           </RadialBarChart>

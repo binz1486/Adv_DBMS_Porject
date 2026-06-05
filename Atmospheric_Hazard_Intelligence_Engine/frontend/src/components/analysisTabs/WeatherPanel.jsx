@@ -1,14 +1,64 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, Tooltip, ResponsiveContainer, Cell, RadialBarChart, RadialBar, XAxis, YAxis, PieChart, Pie } from 'recharts';
-import { weatherData } from '../../data/dummyData';
+import { intelligenceApi } from '../../services/api';
 import { C, TT_STYLE, TICK, GRID, H, ChartBox } from '../core/AnalysisShared';
 
 export function WeatherPanel({ view }) {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const response = await intelligenceApi.getWeather();
+        setData(response.data);
+        setLoading(false);
+      } catch (err) {
+        console.error('Failed to fetch Weather data:', err);
+        setError('Weather intelligence link inactive. Synchronizing with fallback systems...');
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const processWeatherData = () => {
+    const summary = {};
+    data.forEach(row => {
+      const date = new Date(row.recorded_at);
+      const key = date.toLocaleString('default', { month: 'short' });
+      if (!summary[key]) {
+        summary[key] = { month: key, temperature: 0, humidity: 0, rainfall_mm: 0, wind_speed: 0, count: 0 };
+      }
+      summary[key].temperature += parseFloat(row.temperature);
+      summary[key].humidity += parseFloat(row.humidity);
+      summary[key].rainfall_mm += parseFloat(row.rainfall_mm);
+      summary[key].wind_speed += parseFloat(row.wind_speed);
+      summary[key].count += 1;
+    });
+
+    return Object.values(summary).map(s => ({
+      month: s.month,
+      temperature: Math.round(s.temperature / s.count),
+      humidity: Math.round(s.humidity / s.count),
+      rainfall_mm: Math.round(s.rainfall_mm),
+      wind_speed: Math.round(s.wind_speed / s.count)
+    }));
+  };
+
+  if (loading) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>Connecting to Meteorological Satellites...</div>;
+  if (error) return <div style={{ color: '#ef4444', padding: '40px', textAlign: 'center' }}>{error}</div>;
+  if (data.length === 0) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>No weather records found in database.</div>;
+
+  const weatherStats = processWeatherData();
+
   if (view === 'Graphs') return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Temperature & Humidity Trends" style={{ gridColumn:'span 2' }}>
+      <ChartBox title="Temperature & Humidity Dynamics" style={{ gridColumn:'span 2' }}>
         <ResponsiveContainer width="100%" height={H}>
-          <LineChart data={weatherData}>
+          <LineChart data={weatherStats}>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -17,9 +67,9 @@ export function WeatherPanel({ view }) {
           </LineChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Rainfall">
+      <ChartBox title="Precipitation Intensity">
         <ResponsiveContainer width="100%" height={H}>
-          <AreaChart data={weatherData}>
+          <AreaChart data={weatherStats}>
             <defs><linearGradient id="raing" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/><stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/></linearGradient></defs>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
@@ -28,9 +78,9 @@ export function WeatherPanel({ view }) {
           </AreaChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Wind Speed">
+      <ChartBox title="Atmospheric Wind Flow">
         <ResponsiveContainer width="100%" height={H}>
-          <LineChart data={weatherData}>
+          <LineChart data={weatherStats}>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -43,9 +93,9 @@ export function WeatherPanel({ view }) {
 
   if (view === 'Histogram') return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="All Weather Parameters" style={{ gridColumn:'span 2' }}>
+      <ChartBox title="Integrated Weather Metrics" style={{ gridColumn:'span 2' }}>
         <ResponsiveContainer width="100%" height={H + 40}>
-          <BarChart data={weatherData}>
+          <BarChart data={weatherStats}>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -55,9 +105,9 @@ export function WeatherPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Temperature Distribution">
+      <ChartBox title="Thermal Gradient Analysis">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={weatherData}>
+          <BarChart data={weatherStats}>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -65,9 +115,9 @@ export function WeatherPanel({ view }) {
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Rainfall Distribution">
+      <ChartBox title="Volumetric Rain Distribution">
         <ResponsiveContainer width="100%" height={H}>
-          <BarChart data={weatherData}>
+          <BarChart data={weatherStats}>
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -78,15 +128,10 @@ export function WeatherPanel({ view }) {
     </div>
   );
 
-  const pieData = [
-    { name:'Jan', value: weatherData[0].temperature },
-    { name:'Apr', value: weatherData[3].temperature },
-    { name:'Jul', value: weatherData[6].temperature },
-    { name:'Oct', value: weatherData[9].temperature },
-  ];
+  const pieData = weatherStats.slice(-4).map((d, i) => ({ name: d.month, value: d.temperature, fill: C[i % C.length] }));
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Seasonal Temperature Mix (Pie)">
+      <ChartBox title="Seasonal Thermal Mix">
         <ResponsiveContainer width="100%" height={H}>
           <PieChart>
             <Tooltip contentStyle={TT_STYLE}/>
@@ -96,9 +141,9 @@ export function WeatherPanel({ view }) {
           </PieChart>
         </ResponsiveContainer>
       </ChartBox>
-      <ChartBox title="Humidity Radial (Monthly)">
+      <ChartBox title="Cyclical Humidity Mapping">
         <ResponsiveContainer width="100%" height={H}>
-          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={weatherData.map((d,i)=>({ name:d.month, value:d.humidity, fill:C[i%C.length] }))} startAngle={180} endAngle={0}>
+          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={weatherStats.map((d,i)=>({ name:d.month, value:d.humidity, fill:C[i%C.length] }))} startAngle={180} endAngle={0}>
             <Tooltip contentStyle={TT_STYLE}/>
             <RadialBar dataKey="value" cornerRadius={4} animationDuration={1200}/>
           </RadialBarChart>

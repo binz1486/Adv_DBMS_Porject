@@ -1,20 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import {
-  LineChart, Line, AreaChart, Area, BarChart, Bar,
-  ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, LabelList
+  LineChart, Line,
+  XAxis, YAxis,
+  ResponsiveContainer
 } from 'recharts';
-import {
-  airQualityTrend, alertsData, disasterEvents,
-  monthlyTrend, pollutantsData
-} from '../data/dummyData';
+import { intelligenceApi } from '../services/api';
 
-/* ─── KPI Data ─────────────────────────────────────────────────── */
+/* ─── KPI Defaults ─────────────────────────────────────────────── */
 const KPI_DATA = [
-  { label: 'Lahore Avg AQI',   value: '187',   unit: 'AQI',         trend: '↑ 4.2%', trendUp: true,  color: '#ef4444', icon: '🌫️', sparkData: [160,145,132,120,115,128,148,187] },
-  { label: 'Active Disasters', value: '1',     unit: 'Incidents',   trend: '↓ 12%',  trendUp: false, color: '#f97316', icon: '🚨', sparkData: [1,3,2,4,3,2,1,1] },
-  { label: 'Critical Alerts',  value: '2',     unit: 'High Sev.',   trend: '↑ 2.1%', trendUp: true,  color: '#eab308', icon: '🔔', sparkData: [5,8,12,9,11,14,10,2] },
-  { label: 'Global Emissions', value: '17.4k', unit: 'kt/yr',       trend: '↓ 0.8%', trendUp: false, color: '#10b981', icon: '🏭', sparkData: [18.2,18.0,17.8,17.7,17.5,17.6,17.5,17.4] },
+  { label: 'Lahore Avg AQI',   value: '—',   unit: 'AQI',       trend: 'Loading…', trendUp: true,  color: '#ef4444', icon: '🌫️', sparkData: [0,0,0,0,0,0,0,0] },
+  { label: 'Active Disasters', value: '—',   unit: 'Incidents', trend: 'Loading…', trendUp: false, color: '#f97316', icon: '🚨', sparkData: [0,0,0,0,0,0,0,0] },
+  { label: 'Critical Alerts',  value: '—',   unit: 'High Sev.', trend: 'Loading…', trendUp: true,  color: '#eab308', icon: '🔔', sparkData: [0,0,0,0,0,0,0,0] },
+  { label: 'Global Emissions', value: '—',   unit: 'kt/yr',     trend: 'Loading…', trendUp: false, color: '#10b981', icon: '🏭', sparkData: [0,0,0,0,0,0,0,0] },
 ];
 
 /* ─── SQL Suggestions ──────────────────────────────────────────── */
@@ -61,30 +58,18 @@ const KPICard = ({ item }) => (
   </div>
 );
 
-/* ─── Custom Chart Tooltip ─────────────────────────────────────── */
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  const data = monthlyTrend.find(m => m.month === label) || {};
-  return (
-    <div style={{ background: '#111827', border: '1px solid #374151', borderRadius: '12px', padding: '12px 16px', fontSize: '12px' }}>
-      <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '8px' }}>{label}</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Avg AQI</span><span style={{ color: '#3b82f6', fontWeight: 700 }}>{payload[0]?.value}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Max AQI</span><span style={{ color: '#ef4444', fontWeight: 700 }}>{payload[1]?.value}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Pollutant</span><span style={{ color: '#8b5cf6', fontWeight: 700 }}>{data.dominant_pollutant || '—'}</span></div>
-      </div>
-    </div>
-  );
-};
+
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function Dashboard() {
-  const [expandedRow, setExpandedRow]     = useState(null);
-  const [sqlQuery, setSqlQuery]           = useState('');
-  const [sqlFocused, setSqlFocused]       = useState(false);
-  const [dismissedAlerts, setDismissed]   = useState([]);
-  const [clock, setClock]                 = useState(new Date());
-  const [sessionDuration, setSessionDur]  = useState(0);
+  const [sqlQuery, setSqlQuery]          = useState('');
+  const [sqlFocused, setSqlFocused]      = useState(false);
+  const [dismissedAlerts, setDismissed]  = useState([]);
+  const [clock, setClock]                = useState(new Date());
+  const [sessionDuration, setSessionDur] = useState(0);
+  const [alertsData, setAlertsData]      = useState([]);
+  const [pollutantsData, setPollutants]  = useState([]);
+  const [kpiData, setKpiData]            = useState(KPI_DATA);
 
   /* Live clock + session timer */
   useEffect(() => {
@@ -95,14 +80,63 @@ export default function Dashboard() {
     return () => clearInterval(t);
   }, []);
 
-  const formatDur = (s) => {
-    const m = Math.floor(s / 60), sec = s % 60;
-    return `${m}m ${sec.toString().padStart(2, '0')}s`;
-  };
+  /* Fetch live intelligence data */
+  useEffect(() => {
+    const loadDashboard = async () => {
+      try {
+        const [alertsRes, pollRes, aqiRes, disasterRes, emissionRes] = await Promise.allSettled([
+          intelligenceApi.getAirQuality(),    // re-use for latest alerts
+          intelligenceApi.getPollutants(),
+          intelligenceApi.getAQILatest(),
+          intelligenceApi.getDisasters(),
+          intelligenceApi.getEmissions(),
+        ]);
 
-  const topEmitting = pollutantsData
-    .map(p => ({ city: p.city, value: p.co2_level + p.so2_level + p.no2_level }))
-    .sort((a, b) => b.value - a.value);
+        // Alerts — derive from AQI records with high values
+        if (aqiRes.status === 'fulfilled') {
+          const raw = aqiRes.value.data;
+          const derived = raw
+            .filter(r => parseFloat(r.aqi_value) > 100)
+            .map((r, i) => ({
+              alert_id: i + 1,
+              city: r.city_name,
+              alert_level: parseFloat(r.aqi_value) > 300 ? 'Hazardous'
+                         : parseFloat(r.aqi_value) > 200 ? 'Very Unhealthy'
+                         : parseFloat(r.aqi_value) > 150 ? 'Unhealthy' : 'Moderate',
+              aqi_threshold: Math.round(parseFloat(r.aqi_value) / 50) * 50,
+              triggered_at: r.recorded_at || new Date().toISOString(),
+              message: `AQI reading of ${Math.round(parseFloat(r.aqi_value))} detected — ${r.aqi_category || 'elevated pollution levels'}. Monitor outdoor activity.`,
+            }));
+          setAlertsData(derived);
+
+          // Update KPI AQI card
+          const avgAQI = Math.round(raw.reduce((s, r) => s + parseFloat(r.aqi_value), 0) / raw.length);
+          setKpiData(prev => prev.map(k => k.label === 'Lahore Avg AQI' ? { ...k, value: String(avgAQI) } : k));
+        }
+
+        // Pollutants
+        if (pollRes.status === 'fulfilled') {
+          setPollutants(pollRes.value.data);
+        }
+
+        // Active disasters KPI
+        if (disasterRes.status === 'fulfilled') {
+          const active = disasterRes.value.data.filter(d => !d.ended_at).length;
+          setKpiData(prev => prev.map(k => k.label === 'Active Disasters' ? { ...k, value: String(active) } : k));
+        }
+
+        // Emissions KPI
+        if (emissionRes.status === 'fulfilled') {
+          const total = emissionRes.value.data.reduce((s, r) => s + parseFloat(r.co2_level || 0), 0);
+          const label = total >= 1000 ? `${(total / 1000).toFixed(1)}k` : String(Math.round(total));
+          setKpiData(prev => prev.map(k => k.label === 'Global Emissions' ? { ...k, value: label } : k));
+        }
+      } catch (err) {
+        console.warn('Some dashboard feeds unavailable:', err.message);
+      }
+    };
+    loadDashboard();
+  }, []);
 
   const activeAlerts = alertsData.filter(a => !dismissedAlerts.includes(a.alert_id));
 
@@ -162,6 +196,17 @@ export default function Dashboard() {
             {clock.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
           </div>
         </div>
+      </div>
+
+      {/* ── KPI GRID ────────────────────────────────────────────── */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+        gap: '20px'
+      }}>
+        {kpiData.map((item, idx) => (
+          <KPICard key={idx} item={item} />
+        ))}
       </div>
 
       {/* ── SQL SEARCH ENGINE ────────────────────────────────────── */}
@@ -266,7 +311,7 @@ export default function Dashboard() {
               <div style={{ color: '#fff', fontWeight: 800, fontSize: '18px', letterSpacing: '-0.5px' }}>Action Center / Critical Alerts</div>
               <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '12px', marginTop: '4px' }}>System identified {activeAlerts.length} active hazardous records</div>
             </div>
-            <button onClick={() => setDismissed(alertsData.map(a => a.alert_id))}
+            <button onClick={() => setDismissed(prev => [...prev, ...alertsData.map(a => a.alert_id)])}
               style={{ background: 'none', border: '1px solid #1f2937', borderRadius: '8px', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', fontSize: '11px', fontWeight: 700, padding: '6px 14px', letterSpacing: '0.5px', transition: 'all 0.15s' }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.color = '#10b981'; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = '#1f2937'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
