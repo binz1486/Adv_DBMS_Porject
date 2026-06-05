@@ -80,3 +80,15 @@ export const changePassword = async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 };
+
+// Delete Passkey
+export const deletePasskey = async (req, res) => {
+    try {
+        const { email } = req.params;
+        const sql = 'DELETE FROM UserSecurity WHERE user_email = ?';
+        await db.query(sql, [email]);
+        res.json({ success: true, message: 'Passkey revoked successfully' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};

@@ -55,6 +55,10 @@ export const intelligenceApi = {
   changePassword: async (email, newPassword) => {
     const response = await api.post('/security/change-password', { email, newPassword });
     return response.data;
+  },
+  revokePasskey: async (email) => {
+    const response = await api.delete(`/security/delete/${email}`);
+    return response.data;
   }
 };
 

@@ -15,6 +15,7 @@ export default function SqlConsole() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [biometricRequired, setBiometricRequired] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -78,6 +79,7 @@ export default function SqlConsole() {
   };
 
   const runQuery = async () => {
+    setIsScanning(true);
     const isHighRisk = query.toUpperCase().includes('DROP');
     
     // Mandate Biometrics for DROP
@@ -113,6 +115,7 @@ export default function SqlConsole() {
       setResults(null);
     } finally {
       setLoading(false);
+      setIsScanning(false);
     }
   };
 
@@ -121,18 +124,34 @@ export default function SqlConsole() {
       <div style={{ position: 'relative' }}>
         <div style={{
           background: '#0d1117',
-          border: `1px solid ${showConfirm ? '#f97316' : '#10b981'}`,
+          border: `1px solid ${isScanning ? '#3b82f6' : (showConfirm ? '#f97316' : '#10b981')}`,
           borderRadius: '16px',
           padding: '20px',
-          transition: 'all 0.2s',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          transition: 'all 0.3s ease',
+          boxShadow: isScanning ? '0 0 20px rgba(59,130,246,0.2)' : '0 8px 32px rgba(0,0,0,0.4)',
+          position: 'relative',
+          overflow: 'hidden'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-            <div style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '6px', padding: '4px 10px' }}>
-              <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 800 }}>SQL CONSOLE</span>
+          {isScanning && (
+            <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0, height: '2px',
+                background: 'linear-gradient(90deg, transparent, #3b82f6, transparent)',
+                animation: 'scan 2s linear infinite'
+            }} />
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '6px', padding: '4px 10px' }}>
+                <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 800 }}>SQL CONSOLE</span>
+              </div>
+              <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '11px', fontFamily: 'monospace' }}>
+                Connected to ahie_db · Production
+              </div>
             </div>
-            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '11px', fontFamily: 'monospace' }}>
-              Connected to ahie_db · Production
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 10px #10b981' }} />
+                <span style={{ color: '#10b981', fontSize: '10px', fontWeight: 700 }}>FIREWALL ACTIVE</span>
             </div>
           </div>
 
@@ -294,6 +313,13 @@ export default function SqlConsole() {
           </div>
         </div>
       )}
+      <style>{`
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+      `}</style>
     </div>
   );
 }

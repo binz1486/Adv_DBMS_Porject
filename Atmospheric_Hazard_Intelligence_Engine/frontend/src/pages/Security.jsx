@@ -111,6 +111,7 @@ export default function Security() {
   const handleRemovePasskey = async () => {
     if (window.confirm('Are you sure you want to remove the hardware passkey from this device?')) {
       try {
+        await intelligenceApi.revokePasskey(user.email);
         await intelligenceApi.addSecurityLog({
           email: user.email,
           event: 'Biometric Removal',
@@ -121,8 +122,10 @@ export default function Security() {
         localStorage.removeItem('ahie_biometric_active');
         setIsBiometricActive(false);
         fetchSecurityData();
+        alert('Passkey revoked and removed from database.');
       } catch (err) {
         console.error(err);
+        alert('Failed to revoke passkey from database.');
       }
     }
   };

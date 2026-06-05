@@ -8,8 +8,16 @@ import { getDisasters } from '../controllers/disasterController.js';
 import { getEmissions } from '../controllers/emissionController.js';
 import { executeQuery } from '../controllers/queryController.js';
 import * as securityController from '../controllers/securityController.js';
+import rateLimit from 'express-rate-limit';
 
 const router = express.Router();
+
+// Targeted brute-force protection
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10, // 10 attempts
+  message: { error: "Security Lockout: Too many login attempts. Please wait 15 minutes." }
+});
 
 // Status
 router.get('/status', async (req, res) => {
@@ -37,7 +45,8 @@ router.get('/security/logs', securityController.getLogs);
 router.post('/security/log', securityController.addLog);
 router.post('/security/enroll', securityController.enrollPasskey);
 router.get('/security/status/:email', securityController.checkPasskey);
-router.post('/login', securityController.login);
+router.delete('/security/delete/:email', securityController.deletePasskey);
+router.post('/login', authLimiter, securityController.login);
 router.post('/security/change-password', securityController.changePassword);
 
 export default router;
