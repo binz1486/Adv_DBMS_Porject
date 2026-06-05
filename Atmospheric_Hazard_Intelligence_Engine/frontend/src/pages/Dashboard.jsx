@@ -7,13 +7,7 @@ import {
 import { intelligenceApi } from '../services/api';
 import SqlConsole from '../components/core/SqlConsole';
 
-/* ─── KPI Defaults ─────────────────────────────────────────────── */
-const KPI_DATA = [
-  { label: 'Lahore Avg AQI',   value: '—',   unit: 'AQI',       trend: 'Loading…', trendUp: true,  color: '#ef4444', icon: '🌫️', sparkData: [0,0,0,0,0,0,0,0] },
-  { label: 'Active Disasters', value: '—',   unit: 'Incidents', trend: 'Loading…', trendUp: false, color: '#f97316', icon: '🚨', sparkData: [0,0,0,0,0,0,0,0] },
-  { label: 'Critical Alerts',  value: '—',   unit: 'High Sev.', trend: 'Loading…', trendUp: true,  color: '#eab308', icon: '🔔', sparkData: [0,0,0,0,0,0,0,0] },
-  { label: 'Global Emissions', value: '—',   unit: 'kt/yr',     trend: 'Loading…', trendUp: false, color: '#10b981', icon: '🏭', sparkData: [0,0,0,0,0,0,0,0] },
-];
+/* ─── SQL Suggestions ──────────────────────────────────────────── */
 
 /* ─── SQL Suggestions ──────────────────────────────────────────── */
 const SQL_SUGGESTIONS = [
@@ -24,40 +18,7 @@ const SQL_SUGGESTIONS = [
   'SELECT location_id, MAX(pm25_level) FROM Pollutants',
 ];
 
-/* ─── Sparkline Card ───────────────────────────────────────────── */
-const KPICard = ({ item }) => (
-  <div style={{
-    background: '#0d1117', border: '1px solid #1f2937',
-    borderRadius: '16px', padding: '20px',
-    position: 'relative', overflow: 'hidden',
-    transition: 'all 0.2s', cursor: 'default',
-  }}
-    onMouseEnter={e => { e.currentTarget.style.borderColor = item.color + '60'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = `0 8px 32px ${item.color}15`; }}
-    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1f2937'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-  >
-    <div style={{ position: 'absolute', top: '-30px', right: '-30px', width: '80px', height: '80px', borderRadius: '50%', background: item.color, opacity: 0.06, filter: 'blur(20px)' }} />
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#060810', border: '1px solid #1f2937', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
-        {item.icon}
-      </div>
-      <span style={{ fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px', background: item.trendUp ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: item.trendUp ? '#ef4444' : '#10b981' }}>
-        {item.trend}
-      </span>
-    </div>
-    <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>{item.label}</div>
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-      <span style={{ fontSize: '28px', fontWeight: 900, color: '#fff' }}>{item.value}</span>
-      <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{item.unit}</span>
-    </div>
-    <div style={{ height: '36px', marginTop: '12px', opacity: 0.6 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={item.sparkData.map((v, i) => ({ v, i }))}>
-          <Line type="monotone" dataKey="v" stroke={item.color} strokeWidth={2} dot={false} animationDuration={1200} />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  </div>
-);
+
 
 
 
@@ -68,7 +29,6 @@ export default function Dashboard() {
   const [sessionDuration, setSessionDur] = useState(0);
   const [alertsData, setAlertsData]      = useState([]);
   const [pollutantsData, setPollutants]  = useState([]);
-  const [kpiData, setKpiData]            = useState(KPI_DATA);
 
   /* Live clock + session timer */
   useEffect(() => {
@@ -109,8 +69,8 @@ export default function Dashboard() {
           setAlertsData(derived);
 
           // Update KPI AQI card
-          const avgAQI = Math.round(raw.reduce((s, r) => s + parseFloat(r.aqi_value), 0) / raw.length);
-          setKpiData(prev => prev.map(k => k.label === 'Lahore Avg AQI' ? { ...k, value: String(avgAQI) } : k));
+          // const avgAQI = Math.round(raw.reduce((s, r) => s + parseFloat(r.aqi_value), 0) / raw.length);
+          // setKpiData(prev => prev.map(k => k.label === 'Lahore Avg AQI' ? { ...k, value: String(avgAQI) } : k));
         }
 
         // Pollutants
@@ -118,17 +78,17 @@ export default function Dashboard() {
           setPollutants(pollRes.value.data);
         }
 
-        // Active disasters KPI
+        // Active disasters
         if (disasterRes.status === 'fulfilled') {
-          const active = disasterRes.value.data.filter(d => !d.ended_at).length;
-          setKpiData(prev => prev.map(k => k.label === 'Active Disasters' ? { ...k, value: String(active) } : k));
+          // const active = disasterRes.value.data.filter(d => !d.ended_at).length;
+          // setKpiData(prev => prev.map(k => k.label === 'Active Disasters' ? { ...k, value: String(active) } : k));
         }
 
-        // Emissions KPI
+        // Emissions
         if (emissionRes.status === 'fulfilled') {
-          const total = emissionRes.value.data.reduce((s, r) => s + parseFloat(r.co2_level || 0), 0);
-          const label = total >= 1000 ? `${(total / 1000).toFixed(1)}k` : String(Math.round(total));
-          setKpiData(prev => prev.map(k => k.label === 'Global Emissions' ? { ...k, value: label } : k));
+          // const total = emissionRes.value.data.reduce((s, r) => s + parseFloat(r.co2_level || 0), 0);
+          // const label = total >= 1000 ? `${(total / 1000).toFixed(1)}k` : String(Math.round(total));
+          // setKpiData(prev => prev.map(k => k.label === 'Global Emissions' ? { ...k, value: label } : k));
         }
       } catch (err) {
         console.warn('Some dashboard feeds unavailable:', err.message);
@@ -197,16 +157,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ── KPI GRID ────────────────────────────────────────────── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-        gap: '20px'
-      }}>
-        {kpiData.map((item, idx) => (
-          <KPICard key={idx} item={item} />
-        ))}
-      </div>
+
 
       {/* ── SQL SEARCH ENGINE ────────────────────────────────────── */}
       <SqlConsole />
