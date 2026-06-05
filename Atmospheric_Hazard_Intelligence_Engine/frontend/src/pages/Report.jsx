@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { useAuth } from '../App';
 import { intelligenceApi } from '../services/api';
 
@@ -16,8 +16,8 @@ const mapToTable = (category, rows) => {
       ];
     case 'Weather':
       return [
-        ['City', 'Temp (°C)', 'Humidity (%)', 'Rain (mm)', 'Condition', 'Recorded'],
-        ...rows.map(r => [r.city_name, r.temperature, r.humidity, r.rainfall_mm, r.weather_condition, r.recorded_at])
+        ['City', 'Temp (°C)', 'Humidity (%)', 'Rain (mm)', 'Wind (km/h)', 'Direction', 'Recorded'],
+        ...rows.map(r => [r.city_name, r.temperature, r.humidity, r.rainfall_mm, r.wind_speed, r.wind_direction, r.recorded_at])
       ];
     case 'Pollutants':
       return [
@@ -31,8 +31,8 @@ const mapToTable = (category, rows) => {
       ];
     case 'Emissions':
       return [
-        ['Source', 'CO2', 'City', 'Status'],
-        ...rows.map(r => [r.source_type, r.co2_level, r.city_name, r.is_active ? 'Active' : 'Inactive'])
+        ['Source', 'Rate (kt/yr)', 'City', 'Status'],
+        ...rows.map(r => [r.source_type, r.emission_rate, r.city_name, r.is_active ? 'Active' : 'Inactive'])
       ];
     case 'Historical AQI':
       return [
@@ -254,7 +254,7 @@ export default function Report() {
       doc.setTextColor(purple[0], purple[1], purple[2]);
       doc.text(`${tableKey} Assessment`, 14, currentY);
       
-      doc.autoTable({
+      autoTable(doc, {
         startY: currentY + 5,
         head: [tableData[0]],
         body: tableData.slice(1),
@@ -280,7 +280,8 @@ export default function Report() {
     );
     doc.text(splitText, 14, footerY + 16);
 
-    doc.save(`${report.name.replace(/\s+/g, '_')}.pdf`);
+    const safeName = report.name.replace(/[:]/g, '').replace(/\s+/g, '_');
+    doc.save(`${safeName}.pdf`);
   };
 
   const handleGenerate = (config) => {
@@ -298,9 +299,37 @@ export default function Report() {
 
     if (config.channel === 'Email') {
       const recipientStr = config.emails.join(',');
-      const body = `Greetings,\n\nPlease find the generated live intelligence report: "${reportName}".\nDatabase Tables: ${config.selectedTables.join(', ')}.\n\nBest Regards,\nAHIE Intelligence System`;
-      const mailtoLink = `mailto:${recipientStr}?subject=${encodeURIComponent(reportName)}&body=${encodeURIComponent(body)}`;
-      window.location.href = mailtoLink;
+      const subject = encodeURIComponent(reportName);
+      
+      // Generate a text summary for the email body
+      let textSummary = `Greetings,\n\nPlease find the generated live intelligence report: "${reportName}".\n\n`;
+      config.selectedTables.forEach(tableKey => {
+        const rows = dbData[tableKey] || [];
+        textSummary += `--- ${tableKey} Assessment ---\n`;
+        rows.slice(0, 5).forEach(r => {
+          if (tableKey === 'Air Quality') textSummary += `• ${r.city_name}: AQI ${r.aqi_value} (${r.aqi_category})\n`;
+          else if (tableKey === 'Weather') textSummary += `• ${r.city_name}: ${r.temperature}°C, ${r.humidity}% Humid\n`;
+          else if (tableKey === 'Emissions') textSummary += `• ${r.source_type} at ${r.city_name}: ${r.emission_rate} kt/yr\n`;
+          else if (tableKey === 'Disaster Events') textSummary += `• ${r.disaster_type} in ${r.city_name}: ${r.severity_level} (Casualties: ${r.casualties_count})\n`;
+        });
+        if (rows.length > 5) textSummary += `... and ${rows.length - 5} more records.\n`;
+        textSummary += `\n`;
+      });
+      textSummary += `Note: A full PDF report has been downloaded to your machine. Please attach it to this email if required.\n\nBest Regards,\nAHIE Intelligence System`;
+      
+      const body = encodeURIComponent(textSummary);
+      const primaryEmail = config.emails[0]?.toLowerCase() || '';
+      
+      if (primaryEmail.endsWith('@gmail.com')) {
+        window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${recipientStr}&su=${subject}&body=${body}`, '_blank');
+      } else if (primaryEmail.endsWith('@outlook.com') || primaryEmail.endsWith('@hotmail.com') || primaryEmail.endsWith('@live.com')) {
+        window.open(`https://outlook.live.com/owa/?path=/mail/action/compose&to=${recipientStr}&subject=${subject}&body=${body}`, '_blank');
+      } else {
+        window.location.href = `mailto:${recipientStr}?subject=${subject}&body=${body}`;
+      }
+      
+      // Still trigger download
+      generatePDF(newReport);
     }
 
     if (config.channel === 'Download') {
