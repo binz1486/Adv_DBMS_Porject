@@ -38,14 +38,25 @@ export default function SqlConsole() {
   }, [query]);
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      if (query.trim()) setShowConfirm(true);
+    // If suggestions are visible, allow Tab/Enter to select them
+    if (showSuggestions) {
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        applySuggestion(suggestions[0]);
+        return;
+      }
     }
-    if (e.key === 'Tab' && showSuggestions) {
+    // Default Tab behavior (Insert spaces for indentation)
+    if (e.key === 'Tab') {
       e.preventDefault();
-      applySuggestion(suggestions[0]);
+      const start = e.target.selectionStart;
+      const end = e.target.selectionEnd;
+      setQuery(q => q.substring(0, start) + "  " + q.substring(end));
+      setTimeout(() => {
+        inputRef.current.selectionStart = inputRef.current.selectionEnd = start + 2;
+      }, 0);
     }
+    // Enter key now just creates a new line (default behavior)
   };
 
   const applySuggestion = (suggestion) => {
