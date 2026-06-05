@@ -6,6 +6,7 @@ import { getWeather } from '../controllers/weatherController.js';
 import { getPollutants } from '../controllers/pollutantController.js';
 import { getDisasters } from '../controllers/disasterController.js';
 import { getEmissions } from '../controllers/emissionController.js';
+import { executeQuery } from '../controllers/queryController.js';
 
 const router = express.Router();
 
@@ -28,5 +29,6 @@ router.get('/weather', getWeather);
 router.get('/pollutants', getPollutants);
 router.get('/disasters', getDisasters);
 router.get('/emissions', getEmissions);
+router.post('/query', executeQuery);
 
 export default router;

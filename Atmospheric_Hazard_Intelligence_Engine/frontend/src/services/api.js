@@ -23,7 +23,10 @@ export const intelligenceApi = {
   getEmissions: () => api.get('/emissions'),
   
   // Individual resource
-  getLocationById: (id) => api.get(`/locations/${id}`)
+  getLocationById: (id) => api.get(`/locations/${id}`),
+
+  // SQL Execution
+  executeQuery: (query) => api.post('/query', { query })
 };
 
 export default api;

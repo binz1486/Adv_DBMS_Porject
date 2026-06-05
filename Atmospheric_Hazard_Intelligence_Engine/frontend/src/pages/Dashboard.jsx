@@ -5,6 +5,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { intelligenceApi } from '../services/api';
+import SqlConsole from '../components/core/SqlConsole';
 
 /* ─── KPI Defaults ─────────────────────────────────────────────── */
 const KPI_DATA = [
@@ -62,8 +63,6 @@ const KPICard = ({ item }) => (
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function Dashboard() {
-  const [sqlQuery, setSqlQuery]          = useState('');
-  const [sqlFocused, setSqlFocused]      = useState(false);
   const [dismissedAlerts, setDismissed]  = useState([]);
   const [clock, setClock]                = useState(new Date());
   const [sessionDuration, setSessionDur] = useState(0);
@@ -210,97 +209,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── SQL SEARCH ENGINE ────────────────────────────────────── */}
-      <div style={{ position: 'relative' }}>
-        <div style={{
-          background: '#0d1117',
-          border: `1px solid ${sqlFocused ? '#10b981' : '#1f2937'}`,
-          borderRadius: sqlFocused && sqlQuery === '' ? '16px 16px 0 0' : '16px',
-          padding: '0',
-          transition: 'border-color 0.2s',
-          boxShadow: sqlFocused ? '0 0 0 3px rgba(16,185,129,0.08)' : 'none',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 20px', gap: '12px' }}>
-            {/* SQL badge */}
-            <div style={{
-              background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)',
-              borderRadius: '8px', padding: '4px 10px', flexShrink: 0,
-            }}>
-              <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 800, letterSpacing: '1px' }}>SQL</span>
-            </div>
-            {/* Input */}
-            <input
-              value={sqlQuery}
-              onChange={e => setSqlQuery(e.target.value)}
-              onFocus={() => setSqlFocused(true)}
-              onBlur={() => setTimeout(() => setSqlFocused(false), 150)}
-              placeholder="SELECT * FROM AirQuality WHERE aqi_value > 200 — connect DB to run queries..."
-              style={{
-                flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                color: '#10b981', fontSize: '13px', fontFamily: "'Courier New', monospace",
-                fontWeight: 600,
-              }}
-              onKeyDown={e => e.key === 'Enter' && alert('Connect backend to execute: ' + sqlQuery)}
-            />
-            {/* Right controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              {sqlQuery && (
-                <button onClick={() => setSqlQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', display: 'flex', padding: '4px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-              )}
-              <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid #1f2937', borderRadius: '6px', padding: '3px 8px' }}>
-                <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '11px', fontFamily: 'monospace' }}>⏎ Run</span>
-              </div>
-              <div style={{
-                background: 'rgba(255,165,0,0.1)', border: '1px solid rgba(255,165,0,0.2)',
-                borderRadius: '6px', padding: '3px 10px', display: 'flex', alignItems: 'center', gap: '5px',
-              }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#f97316' }} />
-                <span style={{ color: '#f97316', fontSize: '10px', fontWeight: 700 }}>DB Offline</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Syntax hint bar */}
-          <div style={{ borderTop: '1px solid #1f2937', padding: '8px 20px', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-            {['SELECT', 'FROM', 'WHERE', 'JOIN', 'GROUP BY', 'ORDER BY', 'LIMIT'].map(kw => (
-              <button key={kw} onClick={() => setSqlQuery(q => q + (q ? ' ' : '') + kw + ' ')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6', fontSize: '11px', fontFamily: 'monospace', fontWeight: 700, padding: '0' }}>
-                {kw}
-              </button>
-            ))}
-            <div style={{ marginLeft: 'auto', color: 'rgba(255,255,255,0.15)', fontSize: '11px' }}>Tables: Location · AirQuality · Pollutants · WeatherFactors · DisasterEvent · Alerts · EmissionSources</div>
-          </div>
-        </div>
-
-        {/* Suggestions dropdown */}
-        {sqlFocused && sqlQuery === '' && (
-          <div style={{
-            position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
-            background: '#0d1117', border: '1px solid #1f2937', borderTop: 'none',
-            borderRadius: '0 0 16px 16px',
-          }}>
-            <div style={{ padding: '8px 20px 4px', color: 'rgba(255,255,255,0.2)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>Quick Queries</div>
-            {SQL_SUGGESTIONS.map((s, i) => (
-              <button key={i} onClick={() => { setSqlQuery(s); setSqlFocused(false); }}
-                style={{
-                  display: 'block', width: '100%', textAlign: 'left',
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  padding: '10px 20px', color: '#10b981', fontSize: '12px',
-                  fontFamily: 'monospace', fontWeight: 500,
-                  borderTop: i === 0 ? 'none' : '1px solid rgba(31,41,55,0.5)',
-                  transition: 'background 0.15s',
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(16,185,129,0.05)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'none'}
-              >
-                <span style={{ color: '#3b82f6', marginRight: '6px' }}>›</span>{s}
-              </button>
-            ))}
-            <div style={{ height: '8px' }} />
-          </div>
-        )}
-      </div>
+      <SqlConsole />
 
       {/* ── BOTTOM ROW: ALERTS ONLY ───────────────────────── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
