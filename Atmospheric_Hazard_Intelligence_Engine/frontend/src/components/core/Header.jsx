@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../App';
+import { useAuth } from '../../App';
 
 const DB_NAME = 'AHIE_DB';
 

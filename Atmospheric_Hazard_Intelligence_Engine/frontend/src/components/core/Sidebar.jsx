@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { useAuth } from '../App';
+import { useAuth } from '../../App';
 
 const NAV_LINKS = [
   {

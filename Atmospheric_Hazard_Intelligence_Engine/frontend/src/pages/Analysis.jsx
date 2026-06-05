@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import AnalysisTabBar from '../components/AnalysisTabBar';
+import AnalysisTabBar from '../components/core/AnalysisTabBar';
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,

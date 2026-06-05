@@ -1,8 +1,8 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import Sidebar from './components/Sidebar';
-import Header from './components/Header';
-import LoadingScreen from './components/LoadingScreen';
+import Sidebar from './components/core/Sidebar';
+import Header from './components/core/Header';
+import LoadingScreen from './components/core/LoadingScreen';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Analysis from './pages/Analysis';
