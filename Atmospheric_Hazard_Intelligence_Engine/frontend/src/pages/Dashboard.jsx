@@ -101,7 +101,7 @@ export default function Dashboard() {
   };
 
   const topEmitting = pollutantsData
-    .map(p => ({ city: p.city, value: p.co2 + p.so2 + p.no2 }))
+    .map(p => ({ city: p.city, value: p.co2_level + p.so2_level + p.no2_level }))
     .sort((a, b) => b.value - a.value);
 
   const activeAlerts = alertsData.filter(a => !dismissedAlerts.includes(a.alert_id));

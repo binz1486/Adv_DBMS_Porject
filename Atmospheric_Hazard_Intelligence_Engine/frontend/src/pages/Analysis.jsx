@@ -476,8 +476,8 @@ function EmissionsPanel({ view }) {
    PANEL: POLLUTANTS
 ══════════════════════════════════════════════ */
 function PollutantsPanel({ view }) {
-  const pollKeys = ['co2','so2','no2','pm25','pm10','co'];
-  const pollColors = { co2:'#10b981', so2:'#ef4444', no2:'#f59e0b', pm25:'#8b5cf6', pm10:'#3b82f6', co:'#06b6d4' };
+  const pollKeys = ['co2_level','so2_level','no2_level','pm25_level','pm10_level','co_level'];
+  const pollColors = { co2_level:'#10b981', so2_level:'#ef4444', no2_level:'#f59e0b', pm25_level:'#8b5cf6', pm10_level:'#3b82f6', co_level:'#06b6d4' };
 
   if (view === 'Graphs') return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
@@ -487,9 +487,9 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="co2" fill="#10b981" radius={[4,4,0,0]} name="CO2" barSize={14} animationDuration={1200}/>
-            <Bar dataKey="so2" fill="#ef4444" radius={[4,4,0,0]} name="SO2" barSize={14} animationDuration={1200}/>
-            <Bar dataKey="no2" fill="#f59e0b" radius={[4,4,0,0]} name="NO2" barSize={14} animationDuration={1200}/>
+            <Bar dataKey="co2_level" fill="#10b981" radius={[4,4,0,0]} name="CO2" barSize={14} animationDuration={1200}/>
+            <Bar dataKey="so2_level" fill="#ef4444" radius={[4,4,0,0]} name="SO2" barSize={14} animationDuration={1200}/>
+            <Bar dataKey="no2_level" fill="#f59e0b" radius={[4,4,0,0]} name="NO2" barSize={14} animationDuration={1200}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -499,7 +499,7 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="pm25" fill="#8b5cf6" radius={[6,6,0,0]} name="PM2.5" animationDuration={1200} barSize={28}/>
+            <Bar dataKey="pm25_level" fill="#8b5cf6" radius={[6,6,0,0]} name="PM2.5" animationDuration={1200} barSize={28}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -509,8 +509,8 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="pm10" fill="#3b82f6" radius={[4,4,0,0]} name="PM10" barSize={16} animationDuration={1200}/>
-            <Bar dataKey="co" fill="#06b6d4" radius={[4,4,0,0]} name="CO" barSize={16} animationDuration={1200}/>
+            <Bar dataKey="pm10_level" fill="#3b82f6" radius={[4,4,0,0]} name="PM10" barSize={16} animationDuration={1200}/>
+            <Bar dataKey="co_level" fill="#06b6d4" radius={[4,4,0,0]} name="CO" barSize={16} animationDuration={1200}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -525,7 +525,7 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            {pollKeys.map(k => <Bar key={k} dataKey={k} fill={pollColors[k]} radius={[3,3,0,0]} name={k.toUpperCase()} barSize={10} animationDuration={1200}/>)}
+            {pollKeys.map(k => <Bar key={k} dataKey={k} fill={pollColors[k]} radius={[3,3,0,0]} name={k.replace('_level','').toUpperCase()} barSize={10} animationDuration={1200}/>)}
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -535,7 +535,7 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="co2" fill="#10b981" radius={[6,6,0,0]} name="CO2" animationDuration={1200} barSize={28}/>
+            <Bar dataKey="co2_level" fill="#10b981" radius={[6,6,0,0]} name="CO2" animationDuration={1200} barSize={28}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -545,8 +545,8 @@ function PollutantsPanel({ view }) {
             {GRID}<XAxis dataKey="city" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="pm25" fill="#8b5cf6" radius={[4,4,0,0]} name="PM2.5" barSize={16} animationDuration={1200}/>
-            <Bar dataKey="pm10" fill="#3b82f6" radius={[4,4,0,0]} name="PM10" barSize={16} animationDuration={1200}/>
+            <Bar dataKey="pm25_level" fill="#8b5cf6" radius={[4,4,0,0]} name="PM2.5" barSize={16} animationDuration={1200}/>
+            <Bar dataKey="pm10_level" fill="#3b82f6" radius={[4,4,0,0]} name="PM10" barSize={16} animationDuration={1200}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -555,7 +555,7 @@ function PollutantsPanel({ view }) {
 
   // Charts
   const lahore = pollutantsData.find(d => d.city === 'Lahore');
-  const pieData = pollKeys.map(k => ({ name: k.toUpperCase(), value: lahore[k], fill: pollColors[k] }));
+  const pieData = pollKeys.map(k => ({ name: k.replace('_level','').toUpperCase(), value: lahore[k], fill: pollColors[k] }));
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
       <ChartBox title="Lahore Pollutant Composition (Pie)">
@@ -570,7 +570,7 @@ function PollutantsPanel({ view }) {
       </ChartBox>
       <ChartBox title="Pollutant Radial (All Cities — PM2.5)">
         <ResponsiveContainer width="100%" height={H}>
-          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={pollutantsData.map((d,i)=>({ name:d.city, value:d.pm25, fill:C[i] }))} startAngle={180} endAngle={0}>
+          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={pollutantsData.map((d,i)=>({ name:d.city, value:d.pm25_level, fill:C[i] }))} startAngle={180} endAngle={0}>
             <Tooltip contentStyle={TT_STYLE}/>
             <RadialBar dataKey="value" cornerRadius={4} animationDuration={1200}/>
           </RadialBarChart>
@@ -604,7 +604,7 @@ function WeatherPanel({ view }) {
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Area type="monotone" dataKey="rainfall" stroke="#3b82f6" strokeWidth={3} fill="url(#raing)" name="Rainfall (mm)" animationDuration={1200}/>
+            <Area type="monotone" dataKey="rainfall_mm" stroke="#3b82f6" strokeWidth={3} fill="url(#raing)" name="Rainfall (mm)" animationDuration={1200}/>
           </AreaChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -631,7 +631,7 @@ function WeatherPanel({ view }) {
             <Tooltip contentStyle={TT_STYLE}/>
             <Bar dataKey="temperature" fill="#ef4444" radius={[3,3,0,0]} name="Temp (°C)" barSize={12} animationDuration={1200}/>
             <Bar dataKey="humidity" fill="#3b82f6" radius={[3,3,0,0]} name="Humidity (%)" barSize={12} animationDuration={1200}/>
-            <Bar dataKey="rainfall" fill="#06b6d4" radius={[3,3,0,0]} name="Rainfall (mm)" barSize={12} animationDuration={1200}/>
+            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[3,3,0,0]} name="Rainfall (mm)" barSize={12} animationDuration={1200}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -651,7 +651,7 @@ function WeatherPanel({ view }) {
             {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
             <YAxis axisLine={false} tickLine={false} tick={TICK}/>
             <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="rainfall" fill="#06b6d4" radius={[6,6,0,0]} name="Rainfall (mm)" animationDuration={1200} barSize={24}/>
+            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[6,6,0,0]} name="Rainfall (mm)" animationDuration={1200} barSize={24}/>
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>

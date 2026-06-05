@@ -1,11 +1,11 @@
 // Matches your actual DB schema
 
 export const locations = [
-  { location_id: 1, city_name: "Lahore",    country: "Pakistan", region: "Punjab",      population_density: 6318 },
-  { location_id: 2, city_name: "Beijing",   country: "China",    region: "North China", population_density: 1334 },
-  { location_id: 3, city_name: "Delhi",     country: "India",    region: "NCR",         population_density: 11320 },
-  { location_id: 4, city_name: "London",    country: "UK",       region: "Greater London", population_density: 5701 },
-  { location_id: 5, city_name: "New York",  country: "USA",      region: "Northeast",   population_density: 10194 },
+  { location_id: 1, city_name: "Lahore",    country: "Pakistan", region: "Punjab",      latitude: 31.5204, longitude: 74.3587, population_density: 6318 },
+  { location_id: 2, city_name: "Beijing",   country: "China",    region: "North China", latitude: 39.9042, longitude: 116.4074, population_density: 1334 },
+  { location_id: 3, city_name: "Delhi",     country: "India",    region: "NCR",         latitude: 28.6139, longitude: 77.2090, population_density: 11320 },
+  { location_id: 4, city_name: "London",    country: "UK",       region: "Greater London", latitude: 51.5074, longitude: -0.1278, population_density: 5701 },
+  { location_id: 5, city_name: "New York",  country: "USA",      region: "Northeast",   latitude: 40.7128, longitude: -74.0060, population_density: 10194 },
 ];
 
 export const airQualityTrend = [
@@ -24,26 +24,26 @@ export const airQualityTrend = [
 ];
 
 export const pollutantsData = [
-  { city: "Lahore",   co2: 420, so2: 38, no2: 72, pm25: 95,  pm10: 148, co: 12 },
-  { city: "Beijing",  co2: 435, so2: 52, no2: 88, pm25: 110, pm10: 165, co: 15 },
-  { city: "Delhi",    co2: 428, so2: 45, no2: 80, pm25: 125, pm10: 180, co: 14 },
-  { city: "London",   co2: 398, so2: 12, no2: 35, pm25: 18,  pm10: 28,  co: 4  },
-  { city: "New York", co2: 405, so2: 18, no2: 42, pm25: 22,  pm10: 35,  co: 5  },
+  { city: "Lahore",   co2_level: 420, so2_level: 38, no2_level: 72, pm25_level: 95,  pm10_level: 148, co_level: 12 },
+  { city: "Beijing",  co2_level: 435, so2_level: 52, no2_level: 88, pm25_level: 110, pm10_level: 165, co_level: 15 },
+  { city: "Delhi",    co2_level: 428, so2_level: 45, no2_level: 80, pm25_level: 125, pm10_level: 180, co_level: 14 },
+  { city: "London",   co2_level: 398, so2_level: 12, no2_level: 35, pm25_level: 18,  pm10_level: 28,  co_level: 4  },
+  { city: "New York", co2_level: 405, so2_level: 18, no2_level: 42, pm25_level: 22,  pm10_level: 35,  co_level: 5  },
 ];
 
 export const weatherData = [
-  { month: "Jan", temperature: 12, humidity: 72, rainfall: 18, wind_speed: 8  },
-  { month: "Feb", temperature: 15, humidity: 68, rainfall: 14, wind_speed: 9  },
-  { month: "Mar", temperature: 21, humidity: 60, rainfall: 20, wind_speed: 11 },
-  { month: "Apr", temperature: 28, humidity: 52, rainfall: 12, wind_speed: 13 },
-  { month: "May", temperature: 34, humidity: 45, rainfall: 8,  wind_speed: 14 },
-  { month: "Jun", temperature: 38, humidity: 55, rainfall: 35, wind_speed: 12 },
-  { month: "Jul", temperature: 36, humidity: 75, rainfall: 85, wind_speed: 10 },
-  { month: "Aug", temperature: 35, humidity: 80, rainfall: 90, wind_speed: 9  },
-  { month: "Sep", temperature: 32, humidity: 70, rainfall: 42, wind_speed: 10 },
-  { month: "Oct", temperature: 26, humidity: 62, rainfall: 15, wind_speed: 8  },
-  { month: "Nov", temperature: 19, humidity: 66, rainfall: 12, wind_speed: 7  },
-  { month: "Dec", temperature: 13, humidity: 74, rainfall: 16, wind_speed: 8  },
+  { month: "Jan", temperature: 12, humidity: 72, rainfall_mm: 18, wind_speed: 8  },
+  { month: "Feb", temperature: 15, humidity: 68, rainfall_mm: 14, wind_speed: 9  },
+  { month: "Mar", temperature: 21, humidity: 60, rainfall_mm: 20, wind_speed: 11 },
+  { month: "Apr", temperature: 28, humidity: 52, rainfall_mm: 12, wind_speed: 13 },
+  { month: "May", temperature: 34, humidity: 45, rainfall_mm: 8,  wind_speed: 14 },
+  { month: "Jun", temperature: 38, humidity: 55, rainfall_mm: 35, wind_speed: 12 },
+  { month: "Jul", temperature: 36, humidity: 75, rainfall_mm: 85, wind_speed: 10 },
+  { month: "Aug", temperature: 35, humidity: 80, rainfall_mm: 90, wind_speed: 9  },
+  { month: "Sep", temperature: 32, humidity: 70, rainfall_mm: 42, wind_speed: 10 },
+  { month: "Oct", temperature: 26, humidity: 62, rainfall_mm: 15, wind_speed: 8  },
+  { month: "Nov", temperature: 19, humidity: 66, rainfall_mm: 12, wind_speed: 7  },
+  { month: "Dec", temperature: 13, humidity: 74, rainfall_mm: 16, wind_speed: 8  },
 ];
 
 export const emissionSources = [
