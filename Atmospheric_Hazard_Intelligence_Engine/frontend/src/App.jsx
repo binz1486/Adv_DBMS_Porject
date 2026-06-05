@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Sidebar from './components/core/Sidebar';
 import Header from './components/core/Header';
 import LoadingScreen from './components/core/LoadingScreen';
+import SecurityWrapper from './components/core/SecurityWrapper';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Analysis from './pages/Analysis';
@@ -80,40 +81,42 @@ export default function App() {
   return (
     <AuthContext.Provider value={{ user, onLogout: handleLogout }}>
       <BrowserRouter>
-        <div style={{ display: 'flex', minHeight: '100vh', background: '#060810', color: '#fff' }}>
-          {/* Fixed Sidebar */}
-          <Sidebar onCollapse={(c) => setIsSidebarCollapsed(c)} />
+        <SecurityWrapper user={user} onLogout={handleLogout}>
+          <div style={{ display: 'flex', minHeight: '100vh', background: '#060810', color: '#fff' }}>
+            {/* Fixed Sidebar */}
+            <Sidebar onCollapse={(c) => setIsSidebarCollapsed(c)} />
 
-          {/* Main Content */}
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              minHeight: '100vh',
-              paddingLeft: sidebarWidth,
-              paddingTop: '56px',
-              transition: 'padding-left 0.3s ease',
-            }}
-          >
-            {/* Fixed Header */}
+            {/* Main Content */}
             <div
               style={{
-                position: 'fixed',
-                top: 0,
-                right: 0,
-                left: sidebarWidth,
-                height: '56px',
-                zIndex: 40,
-                transition: 'left 0.3s ease',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: '100vh',
+                paddingLeft: sidebarWidth,
+                paddingTop: '56px',
+                transition: 'padding-left 0.3s ease',
               }}
             >
-              <Header />
-            </div>
+              {/* Fixed Header */}
+              <div
+                style={{
+                  position: 'fixed',
+                  top: 0,
+                  right: 0,
+                  left: sidebarWidth,
+                  height: '56px',
+                  zIndex: 40,
+                  transition: 'left 0.3s ease',
+                }}
+              >
+                <Header />
+              </div>
 
-            <MainContent />
+              <MainContent />
+            </div>
           </div>
-        </div>
+        </SecurityWrapper>
       </BrowserRouter>
     </AuthContext.Provider>
   );
