@@ -28,11 +28,11 @@ export function EmissionsPanel({ view }) {
   if (error) return <div style={{ color: '#ef4444', padding: '40px', textAlign: 'center' }}>{error}</div>;
   if (data.length === 0) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>No emission records found in database.</div>;
 
-  // Aggregate emission_rate (co2_level) per city
+  // Aggregate emission_rate per city
   const totalPerCity = {};
   data.forEach(row => {
     const city = row.city_name || 'Unknown';
-    totalPerCity[city] = (totalPerCity[city] || 0) + parseFloat(row.co2_level || 0);
+    totalPerCity[city] = (totalPerCity[city] || 0) + parseFloat(row.emission_rate || 0);
   });
   const cityData = Object.entries(totalPerCity)
     .map(([city, val]) => ({ city, val: Math.round(val) }))
@@ -42,7 +42,7 @@ export function EmissionsPanel({ view }) {
   const sourceMap = {};
   data.forEach(row => {
     const src = row.source_type || 'Industrial';
-    sourceMap[src] = (sourceMap[src] || 0) + parseFloat(row.co2_level || 0);
+    sourceMap[src] = (sourceMap[src] || 0) + parseFloat(row.emission_rate || 0);
   });
   const sourceData = Object.entries(sourceMap)
     .map(([source_type, emission_rate], i) => ({ source_type, emission_rate: Math.round(emission_rate), fill: C[i % C.length] }));
