@@ -1,66 +1,118 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useState, useEffect, createContext, useContext } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import LoadingScreen from './components/LoadingScreen';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
-import AirQuality from './pages/AirQuality';
-import Pollutants from './pages/Pollutants';
-import Weather from './pages/Weather';
-import Disasters from './pages/Disasters';
-import Alerts from './pages/Alerts';
-import Emissions from './pages/Emissions';
+import Analysis from './pages/Analysis';
+import Report from './pages/Report';
+
+/** Routes with layout-aware padding (Analysis manages its own) */
+function MainContent() {
+  const { pathname } = useLocation();
+  const isAnalysis = pathname === '/analysis';
+  return isAnalysis ? (
+    <Routes>
+      <Route path="/analysis" element={<Analysis />} />
+    </Routes>
+  ) : (
+    <main style={{ flex: 1, padding: '32px', overflowX: 'hidden' }}>
+      <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/report" element={<Report />} />
+        </Routes>
+      </div>
+    </main>
+  );
+}
+
+export const AuthContext = createContext(null);
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
 
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  // On mount: restore session from sessionStorage
+  useEffect(() => {
+    const saved = sessionStorage.getItem('ahie_user');
+    if (saved) {
+      try { setUser(JSON.parse(saved)); } catch (_) {}
+    }
+    // Small delay so the LoadingScreen always runs once
+    setTimeout(() => setIsInitializing(false), 1200);
+  }, []);
+
+  const handleLogin = (userInfo) => {
+    const userData = {
+      email: userInfo.email,
+      name: 'Binz Admin',
+      role: 'Super Admin',
+      loginTime: new Date().toISOString(),
+    };
+    sessionStorage.setItem('ahie_user', JSON.stringify(userData));
+    setUser(userData);
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('ahie_user');
+    setUser(null);
+  };
 
   if (isInitializing) {
     return <LoadingScreen onComplete={() => setIsInitializing(false)} />;
   }
 
-  if (!isLoggedIn) {
-    return <Login onLogin={() => setIsLoggedIn(true)} />;
+  if (!user) {
+    return <Login onLogin={handleLogin} />;
   }
 
   const sidebarWidth = isSidebarCollapsed ? '64px' : '240px';
 
   return (
-    <BrowserRouter>
-      <div className="flex min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
-        {/* Fixed Sidebar */}
-        <Sidebar onCollapse={(collapsed) => setIsSidebarCollapsed(collapsed)} />
-        
-        {/* Main Content Wrapper */}
-        <div 
-          className="flex-1 flex flex-col min-h-screen transition-all duration-300 pt-14"
-          style={{ paddingLeft: sidebarWidth }}
-        >
-          {/* Header - Fixed with dynamic left offset matching sidebar width */}
-          <div 
-            className="fixed top-0 right-0 z-40 h-14 border-b border-[var(--border)] transition-all duration-300"
-            style={{ left: sidebarWidth }}
+    <AuthContext.Provider value={{ user, onLogout: handleLogout }}>
+      <BrowserRouter>
+        <div style={{ display: 'flex', minHeight: '100vh', background: '#060810', color: '#fff' }}>
+          {/* Fixed Sidebar */}
+          <Sidebar onCollapse={(c) => setIsSidebarCollapsed(c)} />
+
+          {/* Main Content */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: '100vh',
+              paddingLeft: sidebarWidth,
+              paddingTop: '56px',
+              transition: 'padding-left 0.3s ease',
+            }}
           >
-            <Header />
-          </div>
-          
-          <main className="flex-1 p-8 overflow-x-hidden">
-            <div className="max-w-[1400px] mx-auto fade-in">
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/airquality" element={<AirQuality />} />
-                <Route path="/pollutants" element={<Pollutants />} />
-                <Route path="/weather" element={<Weather />} />
-                <Route path="/disasters" element={<Disasters />} />
-                <Route path="/alerts" element={<Alerts />} />
-                <Route path="/emissions" element={<Emissions />} />
-              </Routes>
+            {/* Fixed Header */}
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                right: 0,
+                left: sidebarWidth,
+                height: '56px',
+                zIndex: 40,
+                transition: 'left 0.3s ease',
+              }}
+            >
+              <Header />
             </div>
-          </main>
+
+            <MainContent />
+          </div>
         </div>
-      </div>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AuthContext.Provider>
   );
 }

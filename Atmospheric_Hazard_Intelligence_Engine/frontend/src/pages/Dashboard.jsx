@@ -1,382 +1,342 @@
-import { useState } from 'react';
-import { 
-  LineChart, Line, AreaChart, Area, BarChart, Bar, 
-  ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, 
-  ResponsiveContainer, Cell, ReferenceLine, LabelList 
+import React, { useState, useEffect } from 'react';
+import {
+  LineChart, Line, AreaChart, Area, BarChart, Bar,
+  ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Cell, LabelList
 } from 'recharts';
-import { 
-  airQualityTrend, alertsData, disasterEvents, 
-  monthlyTrend, pollutantsData 
+import {
+  airQualityTrend, alertsData, disasterEvents,
+  monthlyTrend, pollutantsData
 } from '../data/dummyData';
 
+/* ─── KPI Data ─────────────────────────────────────────────────── */
 const KPI_DATA = [
-  { 
-    label: 'Lahore Avg AQI', 
-    value: '187', 
-    unit: 'AQI', 
-    trend: '↑ 4.2%', 
-    trendUp: true, 
-    color: 'var(--accent-red)',
-    icon: '🌫️',
-    sparkData: [160, 145, 132, 120, 115, 128, 148, 187]
-  },
-  { 
-    label: 'Active Disasters', 
-    value: '2', 
-    unit: 'Incidents', 
-    trend: '↓ 12%', 
-    trendUp: false, 
-    color: 'var(--accent-orange)',
-    icon: '🚨',
-    sparkData: [1, 3, 2, 4, 3, 2, 1, 2]
-  },
-  { 
-    label: 'Critical Alerts', 
-    value: '12', 
-    unit: 'High Severity', 
-    trend: '↑ 2.1%', 
-    trendUp: true, 
-    color: 'var(--accent-yellow)',
-    icon: '🔔',
-    sparkData: [5, 8, 12, 9, 11, 14, 10, 12]
-  },
-  { 
-    label: 'Global Emissions', 
-    value: '17.4k', 
-    unit: 'kt/yr', 
-    trend: '↓ 0.8%', 
-    trendUp: false, 
-    color: 'var(--accent-green)',
-    icon: '🏭',
-    sparkData: [18.2, 18.0, 17.8, 17.7, 17.5, 17.6, 17.5, 17.4]
-  }
+  { label: 'Lahore Avg AQI',   value: '187',   unit: 'AQI',         trend: '↑ 4.2%', trendUp: true,  color: '#ef4444', icon: '🌫️', sparkData: [160,145,132,120,115,128,148,187] },
+  { label: 'Active Disasters', value: '1',     unit: 'Incidents',   trend: '↓ 12%',  trendUp: false, color: '#f97316', icon: '🚨', sparkData: [1,3,2,4,3,2,1,1] },
+  { label: 'Critical Alerts',  value: '2',     unit: 'High Sev.',   trend: '↑ 2.1%', trendUp: true,  color: '#eab308', icon: '🔔', sparkData: [5,8,12,9,11,14,10,2] },
+  { label: 'Global Emissions', value: '17.4k', unit: 'kt/yr',       trend: '↓ 0.8%', trendUp: false, color: '#10b981', icon: '🏭', sparkData: [18.2,18.0,17.8,17.7,17.5,17.6,17.5,17.4] },
 ];
 
+/* ─── SQL Suggestions ──────────────────────────────────────────── */
+const SQL_SUGGESTIONS = [
+  'SELECT * FROM AirQuality WHERE aqi_value > 200',
+  'SELECT city_name, AVG(aqi_value) FROM Location JOIN AirQuality',
+  'SELECT disaster_type, COUNT(*) FROM DisasterEvent GROUP BY disaster_type',
+  'SELECT * FROM Alerts WHERE alert_level = "Hazardous"',
+  'SELECT location_id, MAX(pm25_level) FROM Pollutants',
+];
+
+/* ─── Sparkline Card ───────────────────────────────────────────── */
 const KPICard = ({ item }) => (
-  <div 
-    className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-5 card-hover shadow-lg hover:shadow-2xl transition-all relative overflow-hidden group"
-    style={{ '--shadow-color': `${item.color}20` }}
+  <div style={{
+    background: '#0d1117', border: '1px solid #1f2937',
+    borderRadius: '16px', padding: '20px',
+    position: 'relative', overflow: 'hidden',
+    transition: 'all 0.2s', cursor: 'default',
+  }}
+    onMouseEnter={e => { e.currentTarget.style.borderColor = item.color + '60'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = `0 8px 32px ${item.color}15`; }}
+    onMouseLeave={e => { e.currentTarget.style.borderColor = '#1f2937'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
   >
-    {/* Subtle Glow */}
-    <div className="absolute -top-12 -right-12 w-24 h-24 blur-[60px] opacity-20 transition-opacity group-hover:opacity-40" style={{ backgroundColor: item.color }}></div>
-    
-    <div className="flex items-start justify-between mb-4 relative z-10">
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-[var(--bg-base)] border border-[var(--border)]" style={{ color: item.color }}>
+    <div style={{ position: 'absolute', top: '-30px', right: '-30px', width: '80px', height: '80px', borderRadius: '50%', background: item.color, opacity: 0.06, filter: 'blur(20px)' }} />
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#060810', border: '1px solid #1f2937', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
         {item.icon}
       </div>
-      <div className={`px-2 py-1 rounded text-[10px] font-bold ${item.trendUp ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'}`}>
+      <span style={{ fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px', background: item.trendUp ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: item.trendUp ? '#ef4444' : '#10b981' }}>
         {item.trend}
-      </div>
+      </span>
     </div>
-    
-    <div className="relative z-10">
-      <h3 className="text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-widest">{item.label}</h3>
-      <div className="flex items-baseline gap-1 mt-1">
-        <span className="text-3xl font-black text-[var(--text-primary)]">{item.value}</span>
-        <span className="text-xs font-bold text-[var(--text-muted)]">{item.unit}</span>
-      </div>
+    <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>{item.label}</div>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+      <span style={{ fontSize: '28px', fontWeight: 900, color: '#fff' }}>{item.value}</span>
+      <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{item.unit}</span>
     </div>
-
-    {/* Sparkline */}
-    <div className="h-10 mt-4 -mx-2 opacity-50 group-hover:opacity-100 transition-opacity">
-      <div className="w-full overflow-hidden min-w-0 h-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={item.sparkData.map((v, i) => ({ v, i }))}>
-            <Line 
-              type="monotone" 
-              dataKey="v" 
-              stroke={item.color} 
-              strokeWidth={2} 
-              dot={false} 
-              animationDuration={1500}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+    <div style={{ height: '36px', marginTop: '12px', opacity: 0.6 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={item.sparkData.map((v, i) => ({ v, i }))}>
+          <Line type="monotone" dataKey="v" stroke={item.color} strokeWidth={2} dot={false} animationDuration={1200} />
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   </div>
 );
 
+/* ─── Custom Chart Tooltip ─────────────────────────────────────── */
 const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const data = monthlyTrend.find(m => m.month === label) || {};
-    return (
-      <div className="bg-[var(--bg-card)] border border-[var(--border)] p-3 rounded-xl shadow-2xl backdrop-blur-md">
-        <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">City Stats: {label}</p>
-        <div className="space-y-1.5">
-          <div className="flex justify-between items-center gap-8">
-            <span className="text-xs text-[var(--text-secondary)]">Avg AQI</span>
-            <span className="text-xs font-bold text-[var(--accent-blue)]">{payload[0].value}</span>
-          </div>
-          <div className="flex justify-between items-center gap-8">
-            <span className="text-xs text-[var(--text-secondary)]">Max AQI</span>
-            <span className="text-xs font-bold text-[var(--accent-red)]">{payload[1].value}</span>
-          </div>
-          <div className="flex justify-between items-center gap-8">
-            <span className="text-xs text-[var(--text-secondary)]">Pollutant</span>
-            <span className="text-xs font-bold text-[var(--accent-purple)]">{data.dominant_pollutant || 'N/A'}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-export default function Dashboard() {
-  const [expandedRow, setExpandedRow] = useState(null);
-
-  const topEmittingCities = pollutantsData
-    .map(p => ({ city: p.city, value: p.co2 + p.so2 + p.no2 }))
-    .sort((a, b) => b.value - a.value);
-
+  if (!active || !payload?.length) return null;
+  const data = monthlyTrend.find(m => m.month === label) || {};
   return (
-    <div className="w-full max-w-full space-y-6 pb-10">
-      {/* Row 1 — KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        {KPI_DATA.map(item => <KPICard key={item.label} item={item} />)}
-      </div>
-
-      {/* Row 2 — Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* AQI Trend */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h3 className="text-lg font-bold text-[var(--text-primary)]">City Performance Trend</h3>
-              <p className="text-xs text-[var(--text-muted)] font-medium">Lahore AQI Monthly Analysis</p>
-            </div>
-            <div className="flex gap-2">
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border)]">
-                <div className="w-2 h-2 rounded-full bg-[var(--accent-blue)]"></div>
-                <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">Avg</span>
-              </div>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border)]">
-                <div className="w-2 h-2 rounded-full bg-[var(--accent-red)]"></div>
-                <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase">Max</span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="h-[300px] -ml-6">
-            <div className="w-full overflow-hidden min-w-0 h-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={monthlyTrend}>
-                  <defs>
-                    <linearGradient id="aqiGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--accent-blue)" stopOpacity={0.1} />
-                      <stop offset="95%" stopColor="var(--accent-blue)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.3} />
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: 'var(--text-muted)', fontSize: 10, fontWeight: 600 }} 
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: 'var(--text-muted)', fontSize: 10, fontWeight: 600 }} 
-                  />
-                  <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--border)', strokeWidth: 1 }} />
-                  <Area 
-                    type="monotone" 
-                    dataKey="avg_aqi" 
-                    fill="url(#aqiGrad)" 
-                    stroke="var(--accent-blue)" 
-                    strokeWidth={3} 
-                    animationDuration={1500}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="max_aqi" 
-                    stroke="var(--accent-red)" 
-                    strokeWidth={2} 
-                    strokeDasharray="5 5" 
-                    dot={{ r: 4, fill: 'var(--bg-card)', stroke: 'var(--accent-red)', strokeWidth: 2 }} 
-                    activeDot={{ r: 6 }}
-                    animationDuration={1500}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Emitting Cities */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 text-white ">
-          <div className="mb-8">
-            <h3 className="text-lg font-bold text-[var(--text-primary)]">Top Emitting Locations</h3>
-            <p className="text-xs text-[var(--text-muted)] font-medium">Carbon & Sulphur cumulative load</p>
-          </div>
-          
-          <div className="h-[300px]">
-            <div className="w-full overflow-hidden min-w-0 h-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topEmittingCities} layout="vertical" margin={{ left: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} opacity={0.3} />
-                  <XAxis type="number" hide />
-                  <YAxis 
-                    dataKey="city" 
-                    type="category" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: 'var(--text-primary)', fontSize: 12, fontWeight: 700 }} 
-                  />
-                  <Tooltip 
-                    cursor={{ fill: 'var(--bg-hover)', opacity: 0.4 }} 
-                    contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)' }} 
-                  />
-                  <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={24} animationDuration={1500}>
-                    {topEmittingCities.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={[
-                          'var(--accent-red)', 
-                          'var(--accent-orange)', 
-                          'var(--accent-yellow)', 
-                          'var(--accent-blue)', 
-                          'var(--accent-green)'
-                        ][index % 5]} 
-                      />
-                    ))}
-                    <LabelList dataKey="value" position="right" style={{ fill: 'var(--text-secondary)', fontSize: 11, fontWeight: 600 }} />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Row 3 — Multi Panel */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Left: Disaster Table */}
-        <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
-          <div className="p-6 border-b border-[var(--border)] flex justify-between items-center">
-            <h3 className="font-bold text-[var(--text-primary)]">Critical Events Register</h3>
-            <span className="text-[10px] font-bold text-[var(--accent-green)] bg-emerald-500/10 px-2 py-1 rounded">LIVE MONITORING</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[var(--bg-base)]/50">
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Type</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Location</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest text-center">Status</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest text-right">Trend</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {disasterEvents.map((event, idx) => (
-                  <React.Fragment key={event.disaster_id}>
-                    <tr 
-                      onClick={() => setExpandedRow(expandedRow === idx ? null : idx)}
-                      className={`hover:bg-[var(--bg-hover)] cursor-pointer transition-colors border-l-4 
-                        ${event.severity_level === 'Critical' ? 'border-[var(--accent-red)]' : 
-                          event.severity_level === 'High' ? 'border-[var(--accent-orange)]' : 
-                          'border-[var(--accent-yellow)]'}`}
-                    >
-                      <td className="px-6 py-4">
-                        <div className="font-bold text-[var(--text-primary)] text-sm">{event.disaster_type}</div>
-                        <div className="text-[10px] text-[var(--text-muted)] font-medium mt-0.5">{event.started_at}</div>
-                      </td>
-                      <td className="px-6 py-4 text-sm font-semibold text-[var(--text-secondary)]">{event.city}</td>
-                      <td className="px-6 py-4 text-center">
-                        {!event.ended_at ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/10 text-red-500 text-[10px] font-black uppercase">
-                            <span className="w-1.5 h-1.5 bg-red-500 rounded-full pulse-dot"></span> Ongoing
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full bg-[var(--bg-base)] text-[var(--text-muted)] text-[10px] font-bold uppercase">Resolved</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <span className="text-xs font-mono text-[var(--text-muted)]">#{event.disaster_id.toString().padStart(3, '0')}</span>
-                      </td>
-                    </tr>
-                    {expandedRow === idx && (
-                      <tr className="bg-[var(--bg-base)]/30">
-                        <td colSpan="4" className="px-6 py-4 italic text-sm text-[var(--text-secondary)] leading-relaxed">
-                          <div className="grid grid-cols-3 gap-6 py-2">
-                            <div>
-                              <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1">Impact Area</p>
-                              <p className="font-bold">{event.affected_area_km2} km²</p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1">Casualties</p>
-                              <p className="font-bold text-[var(--accent-red)]">{event.casualties_count}</p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1">AQI Impact</p>
-                              <p className="font-bold">Significant Peak</p>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right 40%: Alert Feed */}
-        <div className="xl:col-span-4 flex flex-col gap-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 flex-1 flex flex-col min-h-[400px]">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-bold text-[var(--text-primary)]">Action Center</h3>
-              <button className="text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] uppercase tracking-widest transition-colors">Clear All</button>
-            </div>
-            <div className="space-y-3 overflow-y-auto max-h-[500px] pr-2">
-              {alertsData.map(alert => (
-                <div 
-                  key={alert.alert_id} 
-                  className="bg-[var(--bg-base)] border border-[var(--border)] rounded-xl p-4 flex gap-4 card-hover hover:border-[var(--border-hover)] group relative"
-                >
-                  <div className={`w-1 h-full absolute left-0 top-0 rounded-l-xl
-                    ${alert.alert_level === 'Hazardous' ? 'bg-[var(--accent-red)]' : 
-                      alert.alert_level === 'Very Unhealthy' ? 'bg-[var(--accent-purple)]' : 
-                      alert.alert_level === 'Unhealthy' ? 'bg-[var(--accent-orange)]' : 
-                      'bg-[var(--accent-yellow)]'}`}
-                  ></div>
-                  <div className="flex-1">
-                    <div className="flex justify-between items-start mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded
-                          ${alert.alert_level === 'Hazardous' ? 'bg-red-500/20 text-red-500' : 
-                            alert.alert_level === 'Very Unhealthy' ? 'bg-purple-500/20 text-purple-500' : 
-                            'bg-orange-500/20 text-orange-500'}`}
-                        >
-                          {alert.alert_level}
-                        </span>
-                        <span className="text-[10px] font-bold text-[var(--text-muted)]">{alert.city}</span>
-                      </div>
-                      <button className="opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                      </button>
-                    </div>
-                    <p className="text-xs text-[var(--text-secondary)] font-medium leading-relaxed">{alert.message}</p>
-                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)] border-dashed">
-                      <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-tighter">{alert.triggered_at}</span>
-                      <div className="flex items-center gap-1">
-                        <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase">Threshold</span>
-                        <span className="text-[10px] font-black text-[var(--text-primary)]">{alert.aqi_threshold}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+    <div style={{ background: '#111827', border: '1px solid #374151', borderRadius: '12px', padding: '12px 16px', fontSize: '12px' }}>
+      <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '8px' }}>{label}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Avg AQI</span><span style={{ color: '#3b82f6', fontWeight: 700 }}>{payload[0]?.value}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Max AQI</span><span style={{ color: '#ef4444', fontWeight: 700 }}>{payload[1]?.value}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}><span style={{ color: 'rgba(255,255,255,0.5)' }}>Pollutant</span><span style={{ color: '#8b5cf6', fontWeight: 700 }}>{data.dominant_pollutant || '—'}</span></div>
       </div>
     </div>
   );
-}
+};
 
-// React import fix for fragments
-import React from 'react';
+/* ═══════════════════════════════════════════════════════════════ */
+export default function Dashboard() {
+  const [expandedRow, setExpandedRow]     = useState(null);
+  const [sqlQuery, setSqlQuery]           = useState('');
+  const [sqlFocused, setSqlFocused]       = useState(false);
+  const [dismissedAlerts, setDismissed]   = useState([]);
+  const [clock, setClock]                 = useState(new Date());
+  const [sessionDuration, setSessionDur]  = useState(0);
+
+  /* Live clock + session timer */
+  useEffect(() => {
+    const t = setInterval(() => {
+      setClock(new Date());
+      setSessionDur(s => s + 1);
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const formatDur = (s) => {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${m}m ${sec.toString().padStart(2, '0')}s`;
+  };
+
+  const topEmitting = pollutantsData
+    .map(p => ({ city: p.city, value: p.co2 + p.so2 + p.no2 }))
+    .sort((a, b) => b.value - a.value);
+
+  const activeAlerts = alertsData.filter(a => !dismissedAlerts.includes(a.alert_id));
+
+  const severityColor = { Hazardous: '#ef4444', 'Very Unhealthy': '#8b5cf6', Unhealthy: '#f97316', Moderate: '#eab308' };
+
+  /* ── RENDER ── */
+  return (
+    <div style={{ width: '100%', maxWidth: '100%', paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+      {/* ── SESSION + ADMIN BAR ─────────────────────────────────── */}
+      <div style={{
+        background: '#0d1117', border: '1px solid #1f2937',
+        borderRadius: '16px', padding: '16px 24px',
+        display: 'flex', alignItems: 'center', gap: '0',
+        flexWrap: 'wrap',
+      }}>
+        {/* Admin profile */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '200px' }}>
+          <div style={{
+            width: '40px', height: '40px', borderRadius: '50%',
+            background: 'linear-gradient(135deg, #10b981, #059669)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '14px', fontWeight: 800, color: '#fff', flexShrink: 0,
+          }}>BZ</div>
+          <div>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: '14px' }}>Binz Admin</div>
+            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: '11px' }}>admin@ahie.com · System Analyst</div>
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div style={{ width: '1px', height: '36px', background: '#1f2937', margin: '0 24px', flexShrink: 0 }} />
+
+        {/* Session info */}
+        <div style={{ display: 'flex', gap: '28px', flexWrap: 'wrap' }}>
+          {[
+            { label: 'LAST LOGIN',        value: 'Today, 10:58 AM',          color: 'rgba(255,255,255,0.6)' },
+            { label: 'PREV SESSION',      value: 'Jun 04, 2025 — 2h 14m',    color: 'rgba(255,255,255,0.4)' },
+            { label: 'ROLE',              value: 'Super Admin',               color: '#3b82f6' },
+          ].map(item => (
+            <div key={item.label}>
+              <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: '9px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '3px' }}>{item.label}</div>
+              <div style={{ color: item.color, fontSize: '12px', fontWeight: 600 }}>{item.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Divider */}
+        <div style={{ width: '1px', height: '36px', background: '#1f2937', margin: '0 24px', flexShrink: 0 }} />
+
+        {/* Live clock */}
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ color: '#fff', fontSize: '20px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', letterSpacing: '1px' }}>
+            {clock.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          </div>
+          <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '11px' }}>
+            {clock.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+          </div>
+        </div>
+      </div>
+
+      {/* ── SQL SEARCH ENGINE ────────────────────────────────────── */}
+      <div style={{ position: 'relative' }}>
+        <div style={{
+          background: '#0d1117',
+          border: `1px solid ${sqlFocused ? '#10b981' : '#1f2937'}`,
+          borderRadius: sqlFocused && sqlQuery === '' ? '16px 16px 0 0' : '16px',
+          padding: '0',
+          transition: 'border-color 0.2s',
+          boxShadow: sqlFocused ? '0 0 0 3px rgba(16,185,129,0.08)' : 'none',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 20px', gap: '12px' }}>
+            {/* SQL badge */}
+            <div style={{
+              background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)',
+              borderRadius: '8px', padding: '4px 10px', flexShrink: 0,
+            }}>
+              <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 800, letterSpacing: '1px' }}>SQL</span>
+            </div>
+            {/* Input */}
+            <input
+              value={sqlQuery}
+              onChange={e => setSqlQuery(e.target.value)}
+              onFocus={() => setSqlFocused(true)}
+              onBlur={() => setTimeout(() => setSqlFocused(false), 150)}
+              placeholder="SELECT * FROM AirQuality WHERE aqi_value > 200 — connect DB to run queries..."
+              style={{
+                flex: 1, background: 'transparent', border: 'none', outline: 'none',
+                color: '#10b981', fontSize: '13px', fontFamily: "'Courier New', monospace",
+                fontWeight: 600,
+              }}
+              onKeyDown={e => e.key === 'Enter' && alert('Connect backend to execute: ' + sqlQuery)}
+            />
+            {/* Right controls */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              {sqlQuery && (
+                <button onClick={() => setSqlQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', display: 'flex', padding: '4px' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              )}
+              <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid #1f2937', borderRadius: '6px', padding: '3px 8px' }}>
+                <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '11px', fontFamily: 'monospace' }}>⏎ Run</span>
+              </div>
+              <div style={{
+                background: 'rgba(255,165,0,0.1)', border: '1px solid rgba(255,165,0,0.2)',
+                borderRadius: '6px', padding: '3px 10px', display: 'flex', alignItems: 'center', gap: '5px',
+              }}>
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#f97316' }} />
+                <span style={{ color: '#f97316', fontSize: '10px', fontWeight: 700 }}>DB Offline</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Syntax hint bar */}
+          <div style={{ borderTop: '1px solid #1f2937', padding: '8px 20px', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            {['SELECT', 'FROM', 'WHERE', 'JOIN', 'GROUP BY', 'ORDER BY', 'LIMIT'].map(kw => (
+              <button key={kw} onClick={() => setSqlQuery(q => q + (q ? ' ' : '') + kw + ' ')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6', fontSize: '11px', fontFamily: 'monospace', fontWeight: 700, padding: '0' }}>
+                {kw}
+              </button>
+            ))}
+            <div style={{ marginLeft: 'auto', color: 'rgba(255,255,255,0.15)', fontSize: '11px' }}>Tables: Location · AirQuality · Pollutants · WeatherFactors · DisasterEvent · Alerts · EmissionSources</div>
+          </div>
+        </div>
+
+        {/* Suggestions dropdown */}
+        {sqlFocused && sqlQuery === '' && (
+          <div style={{
+            position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+            background: '#0d1117', border: '1px solid #1f2937', borderTop: 'none',
+            borderRadius: '0 0 16px 16px',
+          }}>
+            <div style={{ padding: '8px 20px 4px', color: 'rgba(255,255,255,0.2)', fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>Quick Queries</div>
+            {SQL_SUGGESTIONS.map((s, i) => (
+              <button key={i} onClick={() => { setSqlQuery(s); setSqlFocused(false); }}
+                style={{
+                  display: 'block', width: '100%', textAlign: 'left',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  padding: '10px 20px', color: '#10b981', fontSize: '12px',
+                  fontFamily: 'monospace', fontWeight: 500,
+                  borderTop: i === 0 ? 'none' : '1px solid rgba(31,41,55,0.5)',
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(16,185,129,0.05)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <span style={{ color: '#3b82f6', marginRight: '6px' }}>›</span>{s}
+              </button>
+            ))}
+            <div style={{ height: '8px' }} />
+          </div>
+        )}
+      </div>
+
+      {/* ── BOTTOM ROW: ALERTS ONLY ───────────────────────── */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {/* Alert Feed */}
+        <div style={{ background: '#0d1117', border: '1px solid #1f2937', borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <div style={{ padding: '24px', borderBottom: '1px solid #1f2937', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div>
+              <div style={{ color: '#fff', fontWeight: 800, fontSize: '18px', letterSpacing: '-0.5px' }}>Action Center / Critical Alerts</div>
+              <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '12px', marginTop: '4px' }}>System identified {activeAlerts.length} active hazardous records</div>
+            </div>
+            <button onClick={() => setDismissed(alertsData.map(a => a.alert_id))}
+              style={{ background: 'none', border: '1px solid #1f2937', borderRadius: '8px', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', fontSize: '11px', fontWeight: 700, padding: '6px 14px', letterSpacing: '0.5px', transition: 'all 0.15s' }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.color = '#10b981'; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = '#1f2937'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
+            >
+              DISMISS ALL RECORDS
+            </button>
+          </div>
+
+          {/* Alert count summary */}
+          <div style={{ padding: '16px 24px', display: 'flex', gap: '12px', flexWrap: 'wrap', borderBottom: '1px solid #1f2937', background: 'rgba(6,8,16,0.2)', flexShrink: 0 }}>
+            {Object.entries({ Hazardous: '#ef4444', 'Very Unhealthy': '#8b5cf6', Unhealthy: '#f97316', Moderate: '#eab308' }).map(([level, color]) => {
+              const count = activeAlerts.filter(a => a.alert_level === level).length;
+              return (
+                <div key={level} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: `${color}08`, border: `1px solid ${color}20`, borderRadius: '24px', padding: '6px 16px' }}>
+                  <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: color, boxShadow: `0 0 8px ${color}` }} />
+                  <span style={{ color, fontSize: '12px', fontWeight: 800, letterSpacing: '0.5px' }}>{level.toUpperCase()}</span>
+                  <span style={{ color: '#fff', fontSize: '12px', fontWeight: 900, background: 'rgba(255,255,255,0.05)', padding: '2px 8px', borderRadius: '10px' }}>{count}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Alert list */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: '16px', minHeight: '400px' }}>
+            {activeAlerts.length === 0 ? (
+              <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px', color: 'rgba(255,255,255,0.15)', gap: '16px' }}>
+                <div style={{ width: '64px', height: '64px', borderRadius: '50%', border: '2px dashed rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px' }}>✓</div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '18px', fontWeight: 700, color: 'rgba(255,255,255,0.3)' }}>Zero Active Hazards</div>
+                  <p style={{ fontSize: '14px', marginTop: '4px' }}>All system alerts have been cleared and acknowledged.</p>
+                </div>
+              </div>
+            ) : activeAlerts.map(alert => (
+              <div key={alert.alert_id} style={{
+                background: 'rgba(255,255,255,0.02)', border: '1px solid #1f2937',
+                borderLeft: `4px solid ${severityColor[alert.alert_level] || '#374151'}`,
+                borderRadius: '12px', padding: '20px',
+                position: 'relative', transition: 'all 0.2s',
+              }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(16,185,129,0.2)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = '#1f2937'; }}
+              >
+                {/* Dismiss */}
+                <button onClick={() => setDismissed(d => [...d, alert.alert_id])}
+                  style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.15)', padding: '4px', display: 'flex', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.15)'}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '10px', fontWeight: 900, padding: '3px 8px', borderRadius: '6px', background: `${severityColor[alert.alert_level]}15`, color: severityColor[alert.alert_level] || '#fff', letterSpacing: '1px' }}>
+                    {alert.alert_level.toUpperCase()}
+                  </span>
+                  <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '12px', fontWeight: 700 }}>• {alert.city} Grid</span>
+                </div>
+                <p style={{ color: '#e5e7eb', fontSize: '14px', lineHeight: '1.6', marginBottom: '16px', paddingRight: '20px', fontWeight: 500 }}>{alert.message}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '11px', fontFamily: 'monospace' }}>{alert.triggered_at}</span>
+                  </div>
+                  <span style={{ color: severityColor[alert.alert_level], fontSize: '11px', fontWeight: 800, background: `${severityColor[alert.alert_level]}10`, padding: '2px 10px', borderRadius: '20px', border: `1px solid ${severityColor[alert.alert_level]}20` }}>AQI ≥ {alert.aqi_threshold}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+}

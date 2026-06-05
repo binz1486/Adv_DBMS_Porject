@@ -1,82 +1,152 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useAuth } from '../App';
 
-export default function Header() {
-  const [time, setTime] = useState(new Date());
-  const location = useLocation();
+const DB_NAME = 'AHIE_DB';
+
+function useSessionTimer(loginTimeISO) {
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!loginTimeISO) return;
+    const loginMs = new Date(loginTimeISO).getTime();
 
-  const getPageTitle = () => {
-    const path = location.pathname;
-    if (path === '/') return 'Dashboard';
-    const segment = path.substring(1);
-    return segment.charAt(0).toUpperCase() + segment.slice(1).replace(/([A-Z])/g, ' $1');
-  };
+    const tick = () => {
+      const diff = Math.floor((Date.now() - loginMs) / 1000);
+      setElapsed(diff > 0 ? diff : 0);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [loginTimeISO]);
+
+  const h = Math.floor(elapsed / 3600);
+  const m = Math.floor((elapsed % 3600) / 60);
+  const s = elapsed % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+export default function Header() {
+  const { user, onLogout } = useAuth();
+  const sessionTime = useSessionTimer(user?.loginTime);
 
   return (
-    <header className="h-14 fixed top-0 left-[240px] right-0 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between px-8 z-30">
-      {/* Left: Breadcrumbs */}
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-          <span>Home</span>
-          <span className="text-[var(--text-muted)] text-[8px]">/</span>
-          <span className="text-[var(--text-secondary)]">{getPageTitle()}</span>
-        </div>
-        <h2 className="text-lg font-bold text-[var(--text-primary)] leading-tight -mt-0.5">{getPageTitle()}</h2>
-      </div>
+    <header style={{
+      width: '100%',
+      height: '56px',
+      background: 'rgba(10,14,26,0.92)',
+      backdropFilter: 'blur(16px)',
+      borderBottom: '1px solid #1a2035',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '0 28px',
+      boxSizing: 'border-box',
+    }}>
 
-      {/* Center: Search Bar */}
-      <div className="hidden lg:flex flex-1 max-w-md mx-8">
-        <div className="relative w-full">
-          <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-[var(--text-muted)]">
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+      {/* Left: DB Name */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '8px',
+          background: 'rgba(16,185,129,0.08)',
+          border: '1px solid rgba(16,185,129,0.2)',
+          borderRadius: '8px',
+          padding: '5px 12px',
+        }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          </svg>
+          <span style={{ color: '#10b981', fontSize: '12px', fontWeight: 700, letterSpacing: '1px' }}>
+            {DB_NAME}
           </span>
-          <input 
-            type="text" 
-            placeholder="Search locations, events, pollutants..." 
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border)] text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] text-sm rounded-full pl-10 pr-12 py-1.5 focus:outline-none focus:border-[var(--border-hover)] focus:bg-[var(--bg-hover)] transition-all"
-          />
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-            <kbd className="px-1.5 py-0.5 text-[10px] font-bold bg-[var(--bg-base)] border border-[var(--border)] text-[var(--text-muted)] rounded flex items-center gap-0.5">
-              <span>⌘</span><span>K</span>
-            </kbd>
-          </div>
+        </div>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '5px',
+          padding: '4px 10px',
+          background: 'rgba(16,185,129,0.06)',
+          border: '1px solid rgba(16,185,129,0.12)',
+          borderRadius: '20px',
+        }}>
+          <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
+          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 600, letterSpacing: '0.5px' }}>
+            CONNECTED
+          </span>
         </div>
       </div>
 
-      {/* Right: Actions */}
-      <div className="flex items-center gap-6">
-        {/* Time display */}
-        <div className="hidden xl:flex flex-col items-end">
-          <p className="text-[12px] font-bold text-[var(--text-primary)] tabular-nums">
-            {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </p>
-          <p className="text-[10px] text-[var(--text-muted)] font-semibold uppercase tracking-tighter">
-            {time.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
-          </p>
+      {/* Right: Session Timer + Logout */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+
+        {/* Session time */}
+        <div style={{ textAlign: 'right' }}>
+          <div style={{
+            color: 'rgba(255,255,255,0.25)',
+            fontSize: '9px', fontWeight: 700,
+            letterSpacing: '1.5px', textTransform: 'uppercase',
+            marginBottom: '2px',
+          }}>Session Time</div>
+          <div style={{
+            color: '#fff',
+            fontSize: '15px', fontWeight: 800,
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: '1px',
+            fontFamily: "'Courier New', monospace",
+          }}>{sessionTime}</div>
         </div>
 
-        <div className="h-6 w-px bg-[var(--border)]"></div>
+        <div style={{ width: '1px', height: '28px', background: '#1a2035' }} />
 
-        <div className="flex items-center gap-3">
-          <button className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg transition-all hover:border-[var(--border-hover)]">
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        {/* User email pill */}
+        {user?.email && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '6px',
+            background: 'rgba(59,130,246,0.08)',
+            border: '1px solid rgba(59,130,246,0.15)',
+            borderRadius: '8px', padding: '5px 12px',
+          }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
             </svg>
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--accent-red)] rounded-full ring-2 ring-[var(--bg-base)]"></span>
-          </button>
-          
-          <div className="w-9 h-9 rounded-full bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-center p-1 cursor-pointer hover:border-[var(--border-hover)]">
-             <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-500 to-blue-500"></div>
+            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', fontWeight: 500 }}>
+              {user.email}
+            </span>
           </div>
-        </div>
+        )}
+
+        <div style={{ width: '1px', height: '28px', background: '#1a2035' }} />
+
+        {/* Logout */}
+        <button
+          onClick={onLogout}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '6px',
+            background: 'rgba(239,68,68,0.08)',
+            border: '1px solid rgba(239,68,68,0.2)',
+            borderRadius: '8px', padding: '6px 14px',
+            cursor: 'pointer', color: '#ef4444',
+            fontSize: '12px', fontWeight: 700,
+            letterSpacing: '0.5px',
+            transition: 'all 0.15s',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.background = 'rgba(239,68,68,0.15)';
+            e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.background = 'rgba(239,68,68,0.08)';
+            e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)';
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          LOGOUT
+        </button>
       </div>
     </header>
   );
