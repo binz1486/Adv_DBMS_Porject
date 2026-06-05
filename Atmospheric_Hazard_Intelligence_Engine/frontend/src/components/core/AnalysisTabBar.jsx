@@ -3,43 +3,43 @@ import { useState, useRef, useEffect } from 'react';
 const DOMAIN_ICONS = {
   'Air Quality': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+      <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
     </svg>
   ),
   'Disasters': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
   ),
   'Emissions': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>
+      <line x1="12" y1="20" x2="12" y2="10" /><line x1="18" y1="20" x2="18" y2="4" /><line x1="6" y1="20" x2="6" y2="16" />
     </svg>
   ),
   'Pollutants': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
     </svg>
   ),
   'Weather': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
     </svg>
   ),
   'AQI': (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2v20M2 12h20M12 2a10 10 0 1 0 10 10 10 10 0 0 0-10-10z"/>
+      <path d="M12 2v20M2 12h20M12 2a10 10 0 1 0 10 10 10 10 0 0 0-10-10z" />
     </svg>
   ),
 };
 
 const DOMAIN_COLORS = {
   'Air Quality': '#10b981',
-  'Disasters':   '#ef4444',
-  'Emissions':   '#f59e0b',
-  'Pollutants':  '#8b5cf6',
-  'Weather':     '#3b82f6',
-  'AQI':         '#06b6d4',
+  'Disasters': '#ef4444',
+  'Emissions': '#f59e0b',
+  'Pollutants': '#8b5cf6',
+  'Weather': '#3b82f6',
+  'AQI': '#06b6d4',
 };
 
 export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose, onAddTab, allTabs }) {
@@ -134,7 +134,7 @@ export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose,
                 color: isActive ? color : 'rgba(100,116,139,0.5)',
                 fontFamily: 'monospace',
                 letterSpacing: '0.5px',
-              }}>.jsx</span>
+              }}></span>
               {/* Close button */}
               <button
                 onClick={e => { e.stopPropagation(); onClose(tab); }}
