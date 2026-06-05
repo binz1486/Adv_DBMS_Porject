@@ -13,6 +13,8 @@ export default function SqlConsole() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [biometricRequired, setBiometricRequired] = useState(false);
+  const [biometricLoading, setBiometricLoading] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -76,6 +78,30 @@ export default function SqlConsole() {
   };
 
   const runQuery = async () => {
+    const isHighRisk = query.toUpperCase().includes('DROP');
+    
+    // Mandate Biometrics for DROP
+    if (isHighRisk) {
+      setBiometricLoading(true);
+      try {
+        const challenge = new Uint8Array(32);
+        window.crypto.getRandomValues(challenge);
+        await navigator.credentials.get({ publicKey: { challenge, timeout: 60000, userVerification: "required" } });
+        
+        await intelligenceApi.addSecurityLog({
+          email: 'admin@ahie.com', event: 'High-Risk Query Authorized', status: 'Success', 
+          location: 'Narowal, PK', device: navigator.userAgent
+        });
+      } catch (err) {
+        console.error(err);
+        setError('Verification failed. High-risk operation DROP blocked for security.');
+        setBiometricLoading(false);
+        setShowConfirm(false);
+        return;
+      }
+      setBiometricLoading(false);
+    }
+
     setShowConfirm(false);
     setLoading(true);
     setError(null);
@@ -133,15 +159,21 @@ export default function SqlConsole() {
               ))}
             </div>
             <button 
-              onClick={() => setShowConfirm(true)}
+              onClick={() => {
+                const isHighRisk = query.toUpperCase().includes('DROP');
+                setBiometricRequired(isHighRisk);
+                setShowConfirm(true);
+              }}
               disabled={!query.trim() || loading}
               style={{
-                background: '#10b981', color: '#fff', border: 'none', borderRadius: '8px',
+                background: query.toUpperCase().includes('DROP') ? '#ef4444' : '#10b981', 
+                color: '#fff', border: 'none', borderRadius: '8px',
                 padding: '6px 20px', fontSize: '12px', fontWeight: 700, cursor: 'pointer',
-                opacity: query.trim() ? 1 : 0.5
+                opacity: query.trim() ? 1 : 0.5,
+                boxShadow: query.toUpperCase().includes('DROP') ? '0 0 15px rgba(239,68,68,0.4)' : 'none'
               }}
             >
-              {loading ? 'Executing...' : 'Run Query'}
+              {loading ? 'Executing...' : (query.toUpperCase().includes('DROP') ? '⚠️ Run Destructive Query' : 'Run Query')}
             </button>
           </div>
         </div>
@@ -179,22 +211,37 @@ export default function SqlConsole() {
             padding: '32px', maxWidth: '500px', width: '100%', textAlign: 'center',
             boxShadow: '0 24px 64px rgba(0,0,0,0.5)'
           }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
-            <h3 style={{ color: '#fff', fontSize: '20px', fontWeight: 800, marginBottom: '12px' }}>Confirm SQL Execution</h3>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>{biometricRequired ? '🛡️' : '⚠️'}</div>
+            <h3 style={{ color: '#fff', fontSize: '20px', fontWeight: 800, marginBottom: '12px' }}>
+              {biometricRequired ? 'Biometric Authorization Required' : 'Confirm SQL Execution'}
+            </h3>
             <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', marginBottom: '24px', lineHeight: '1.6' }}>
-              You are about to execute a direct query on the production database. This action may have permanent consequences. Are you sure you want to proceed?
+              {biometricRequired 
+                ? 'A DROP command has been detected. This is a destructive operation. Please verify your identity using your hardware passkey to proceed.'
+                : 'You are about to execute a direct query on the production database. This action may have permanent consequences. Are you sure you want to proceed?'
+              }
             </p>
             <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px', marginBottom: '24px', textAlign: 'left' }}>
-              <code style={{ color: '#10b981', fontSize: '12px' }}>{query}</code>
+              <code style={{ color: biometricRequired ? '#ef4444' : '#10b981', fontSize: '12px' }}>{query}</code>
             </div>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button onClick={() => setShowConfirm(false)}
-                style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: '1px solid #1f2937', color: '#fff', borderRadius: '8px', padding: '12px', fontWeight: 700, cursor: 'pointer' }}>
+              <button 
+                onClick={() => setShowConfirm(false)}
+                disabled={biometricLoading}
+                style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: '1px solid #1f2937', color: '#fff', borderRadius: '8px', padding: '12px', fontWeight: 700, cursor: 'pointer' }}
+              >
                 Cancel
               </button>
-              <button onClick={runQuery}
-                style={{ flex: 1, background: '#f97316', border: 'none', color: '#fff', borderRadius: '8px', padding: '12px', fontWeight: 700, cursor: 'pointer' }}>
-                Execute Now
+              <button 
+                onClick={runQuery}
+                disabled={biometricLoading}
+                style={{ 
+                  flex: 1, 
+                  background: biometricRequired ? '#ef4444' : '#f97316', 
+                  border: 'none', color: '#fff', borderRadius: '8px', padding: '12px', fontWeight: 700, cursor: 'pointer' 
+                }}
+              >
+                {biometricLoading ? 'Verifying...' : (biometricRequired ? 'Verify & Drop' : 'Execute Now')}
               </button>
             </div>
           </div>
