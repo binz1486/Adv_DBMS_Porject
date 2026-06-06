@@ -71,8 +71,8 @@ export default function Sidebar({ onCollapse }) {
       left: 0,
       top: 0,
       zIndex: 50,
-      background: '#0a0e1a',
-      borderRight: '1px solid #1a2035',
+      background: 'var(--sidebar-bg)',
+      borderRight: '1px solid var(--sidebar-border)',
       display: 'flex',
       flexDirection: 'column',
       transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1)',
@@ -90,8 +90,8 @@ export default function Sidebar({ onCollapse }) {
           width: '26px',
           height: '26px',
           borderRadius: '50%',
-          background: '#0a0e1a',
-          border: '1px solid #1a2035',
+          background: 'var(--sidebar-bg)',
+          border: '1px solid var(--sidebar-border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -104,7 +104,7 @@ export default function Sidebar({ onCollapse }) {
           boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
         }}
         onMouseEnter={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#374151'; }}
-        onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.borderColor = '#1a2035'; }}
+        onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.borderColor = 'var(--sidebar-border)'; }}
       >
         {collapsed ? '›' : '‹'}
       </button>
@@ -112,7 +112,7 @@ export default function Sidebar({ onCollapse }) {
       {/* Logo */}
       <div style={{
         padding: collapsed ? '20px 14px' : '20px',
-        borderBottom: '1px solid #1a2035',
+        borderBottom: '1px solid var(--sidebar-border)',
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
@@ -181,7 +181,7 @@ export default function Sidebar({ onCollapse }) {
                 transition: 'all 0.15s',
                 position: 'relative',
               }}
-                onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#fff'; } }}
+                onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = '#fff'; } }}
                 onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; } }}
               >
                 {isActive && (
@@ -205,7 +205,7 @@ export default function Sidebar({ onCollapse }) {
 
       {/* Bottom: User Profile + Logout */}
       <div style={{
-        borderTop: '1px solid #1a2035',
+        borderTop: '1px solid var(--sidebar-border)',
         flexShrink: 0,
         padding: collapsed ? '12px 8px' : '12px',
         display: 'flex',
@@ -221,7 +221,7 @@ export default function Sidebar({ onCollapse }) {
           padding: '8px',
           borderRadius: '10px',
           background: 'rgba(255,255,255,0.03)',
-          border: '1px solid #1a2035',
+          border: '1px solid var(--sidebar-border)',
         }}>
           {/* Avatar circle */}
           <div style={{

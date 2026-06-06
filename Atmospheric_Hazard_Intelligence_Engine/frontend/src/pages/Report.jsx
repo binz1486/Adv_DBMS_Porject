@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAuth } from '../App';
 import { intelligenceApi } from '../services/api';
+import { useThemeColors } from '../utils/theme';
 
 /* ─── Mapping Logic for PDF Tables ─── */
 const mapToTable = (category, rows) => {
@@ -44,39 +45,30 @@ const mapToTable = (category, rows) => {
   }
 };
 
-const ReportItem = ({ date, name, status, onDownload }) => (
-  <div style={{
-    display: 'flex', alignItems: 'center', gap: '24px', padding: '20px 32px',
-    background: 'rgba(255, 255, 255, 0.02)', borderRadius: '20px',
-    border: '1px solid rgba(255, 255, 255, 0.05)', marginBottom: '12px',
-    transition: 'all 0.2s ease'
-  }}
-  onMouseEnter={e => {
-    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-  }}
-  onMouseLeave={e => {
-    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)';
-    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.05)';
-  }}>
-    <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '14px', width: '120px' }}>{date}</div>
-    <div style={{ color: '#fff', fontWeight: 600, flex: 1 }}>{name}</div>
-    <div style={{ 
-      padding: '6px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 700,
-      background: status === 'Ready' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-      color: status === 'Ready' ? '#10b981' : '#3b82f6'
-    }}>{status}</div>
-    <button 
-      onClick={onDownload}
-      disabled={status !== 'Ready'}
-      style={{ 
-        background: 'transparent', border: 'none', color: '#10b981', 
-        fontWeight: 600, cursor: status === 'Ready' ? 'pointer' : 'not-allowed',
-        opacity: status === 'Ready' ? 1 : 0.5
-      }}
-    >Download PDF</button>
-  </div>
-);
+function ReportItem({ date, name, status, onDownload }) {
+  const t = useThemeColors();
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: '24px', padding: '20px 32px',
+      background: t.bgSurface, borderRadius: '20px',
+      border: `1px solid ${t.border}`, marginBottom: '12px',
+      transition: 'all 0.2s ease',
+    }}
+    onMouseEnter={e => { e.currentTarget.style.background = t.bgCard; e.currentTarget.style.borderColor = t.borderHover; }}
+    onMouseLeave={e => { e.currentTarget.style.background = t.bgSurface; e.currentTarget.style.borderColor = t.border; }}>
+      <div style={{ color: t.textDimmer, fontSize: '14px', width: '120px' }}>{date}</div>
+      <div style={{ color: t.textWhite, fontWeight: 600, flex: 1 }}>{name}</div>
+      <div style={{
+        padding: '6px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 700,
+        background: status === 'Ready' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+        color: status === 'Ready' ? '#10b981' : '#3b82f6',
+      }}>{status}</div>
+      <button onClick={onDownload} disabled={status !== 'Ready'}
+        style={{ background: 'transparent', border: 'none', color: '#10b981', fontWeight: 600, cursor: status === 'Ready' ? 'pointer' : 'not-allowed', opacity: status === 'Ready' ? 1 : 0.5 }}
+      >Download PDF</button>
+    </div>
+  );
+}
 
 const GenerateModal = ({ isOpen, onClose, onGenerate, availableTables }) => {
   const [selectedTables, setSelectedTables] = useState(['Air Quality']);
@@ -104,6 +96,7 @@ const GenerateModal = ({ isOpen, onClose, onGenerate, availableTables }) => {
 
   const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+  const t = useThemeColors();
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 1000,
@@ -112,41 +105,41 @@ const GenerateModal = ({ isOpen, onClose, onGenerate, availableTables }) => {
       padding: '20px', animation: 'fadeIn 0.2s ease-out'
     }}>
       <div style={{
-        background: '#0d1117', border: '1px solid #30363d',
+        background: t.bgSurface, border: `1px solid ${t.border}`,
         borderRadius: '24px', width: '100%', maxWidth: '500px',
         padding: '32px', boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
         maxHeight: '90vh', overflowY: 'auto'
       }}>
-        <h2 style={{ color: '#fff', fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>Generate Intelligence Report</h2>
-        <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', marginBottom: '24px' }}>Querying live database for the latest atmospheric records.</p>
+        <h2 style={{ color: t.textWhite, fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>Generate Intelligence Report</h2>
+        <p style={{ color: t.textDim, fontSize: '14px', marginBottom: '24px' }}>Querying live database for the latest atmospheric records.</p>
 
         <div style={{ marginBottom: '24px' }}>
-          <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Available Data Tables</label>
+          <label style={{ display: 'block', color: t.textSecondary, fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Available Data Tables</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {availableTables.map(t => (
-              <button key={t} onClick={() => toggleTable(t)} style={{
+            {availableTables.map(tbl => (
+              <button key={tbl} onClick={() => toggleTable(tbl)} style={{
                 padding: '8px 16px', borderRadius: '12px', fontSize: '12px', fontWeight: 600,
-                border: selectedTables.includes(t) ? '1px solid #10b981' : '1px solid #30363d',
-                background: selectedTables.includes(t) ? 'rgba(16,185,129,0.1)' : 'transparent',
-                color: selectedTables.includes(t) ? '#10b981' : 'rgba(255,255,255,0.4)',
-                cursor: 'pointer', transition: 'all 0.2s'
-              }}>{t}</button>
+                border: selectedTables.includes(tbl) ? '1px solid #10b981' : `1px solid ${t.border}`,
+                background: selectedTables.includes(tbl) ? 'rgba(16,185,129,0.1)' : t.bgCard,
+                color: selectedTables.includes(tbl) ? '#10b981' : t.textDim,
+                cursor: 'pointer', transition: 'all 0.2s',
+              }}>{tbl}</button>
             ))}
           </div>
         </div>
 
         <div style={{ marginBottom: '24px' }}>
-          <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Secure with Password (Optional)</label>
+          <label style={{ display: 'block', color: t.textSecondary, fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Secure with Password (Optional)</label>
           <input type="password" placeholder="PDF Password" value={password} onChange={e => setPassword(e.target.value)}
-            style={{ width: '100%', padding: '12px 16px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid #30363d', color: '#fff', outline: 'none', fontSize: '14px' }} />
+            style={{ width: '100%', padding: '12px 16px', borderRadius: '12px', background: t.bgCard, border: `1px solid ${t.border}`, color: t.textPrimary, outline: 'none', fontSize: '14px' }} />
         </div>
 
         <div style={{ marginBottom: '24px' }}>
-          <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Distribution Channel</label>
+          <label style={{ display: 'block', color: t.textSecondary, fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Distribution Channel</label>
           <select value={channel} onChange={e => setChannel(e.target.value)}
-            style={{ width: '100%', padding: '12px 16px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid #30363d', color: '#fff', outline: 'none', fontSize: '14px', cursor: 'pointer' }}>
-            <option value="Download" style={{ background: '#0d1117' }}>Direct Download</option>
-            <option value="Email" style={{ background: '#0d1117' }}>Send via Email</option>
+            style={{ width: '100%', padding: '12px 16px', borderRadius: '12px', background: t.bgCard, border: `1px solid ${t.border}`, color: t.textPrimary, outline: 'none', fontSize: '14px', cursor: 'pointer' }}>
+            <option value="Download" style={{ background: t.bgSurface }}>Direct Download</option>
+            <option value="Email" style={{ background: t.bgSurface }}>Send via Email</option>
           </select>
         </div>
 
@@ -173,7 +166,7 @@ const GenerateModal = ({ isOpen, onClose, onGenerate, availableTables }) => {
         )}
 
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={onClose} style={{ flex: 1, padding: '14px', borderRadius: '14px', background: 'transparent', border: '1px solid #30363d', color: 'rgba(255,255,255,0.6)', fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+          <button onClick={onClose} style={{ flex: 1, padding: '14px', borderRadius: '14px', background: t.bgCard, border: `1px solid ${t.border}`, color: t.textSecondary, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
           <button 
             disabled={(channel === 'Email' && emails.some(e => !validateEmail(e))) || selectedTables.length === 0}
             onClick={() => onGenerate({ selectedTables, password, channel, emails })} 
@@ -417,14 +410,15 @@ const generatePDF = (report) => {
     }
   };
 
+  const t = useThemeColors();
   return (
     <div style={{ animation: 'fadeInPage 0.8s ease-out' }}>
       <header style={{ marginBottom: '48px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <h1 style={{ fontSize: '42px', fontWeight: 800, background: 'linear-gradient(to right, #fff, rgba(255,255,255,0.5))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', marginBottom: '12px' }}>
+          <h1 style={{ fontSize: '42px', fontWeight: 800, color: t.textWhite, marginBottom: '12px' }}>
             Intelligence Reports
           </h1>
-          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '18px', maxWidth: '600px' }}>
+          <p style={{ color: t.textDim, fontSize: '18px', maxWidth: '600px' }}>
             Live reporting system for automated atmospheric hazard assessments and satellite data exports.
           </p>
         </div>
@@ -437,7 +431,7 @@ const generatePDF = (report) => {
       </header>
 
       <div style={{ marginBottom: '32px' }}>
-        <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'rgba(255,255,255,0.2)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '16px' }}>Satellite Documentation History</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 700, color: t.textDimmest, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '16px' }}>Satellite Documentation History</h3>
         {reports.map(r => (
           <ReportItem key={r.id} date={r.date} name={r.name} status={r.status} onDownload={() => generatePDF(r)} />
         ))}

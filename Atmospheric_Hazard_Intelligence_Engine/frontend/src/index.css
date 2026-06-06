@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* ── Dark theme (default) ─────────────────────────────────── */
 :root {
   --bg-base: #060810;
   --bg-surface: #0d1117;
@@ -10,12 +11,64 @@
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #475569;
+
+  /* Structural chrome */
+  --sidebar-bg: #0a0e1a;
+  --sidebar-border: #1a2035;
+  --header-bg: rgba(10, 14, 26, 0.92);
+  --header-border: #1a2035;
+  --separator: #1a2035;
+
+  /* Text shades */
+  --text-dim: rgba(255,255,255,0.4);
+  --text-dimmer: rgba(255,255,255,0.3);
+  --text-dimmest: rgba(255,255,255,0.2);
+  --text-nav-idle: rgba(255,255,255,0.45);
+
+  /* Accent colours (unchanged between themes) */
   --accent-green: #10b981;
   --accent-red: #ef4444;
   --accent-orange: #f97316;
   --accent-yellow: #eab308;
   --accent-blue: #3b82f6;
   --accent-purple: #8b5cf6;
+
+  /* Theme toggle icon color */
+  --toggle-color: #94a3b8;
+}
+
+/* ── Light theme ──────────────────────────────────────────── */
+[data-theme="light"] {
+  --bg-base: #f0f4f8;
+  --bg-surface: #ffffff;
+  --bg-card: #f8fafc;
+  --bg-hover: #e2e8f0;
+  --border: #cbd5e1;
+  --border-hover: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  /* Structural chrome */
+  --sidebar-bg: #1e293b;
+  --sidebar-border: #334155;
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --header-border: #e2e8f0;
+  --separator: #e2e8f0;
+
+  /* Text shades (header uses dark text, sidebar stays dark so white still applies) */
+  --text-dim: rgba(15,23,42,0.55);
+  --text-dimmer: rgba(15,23,42,0.4);
+  --text-dimmest: rgba(15,23,42,0.25);
+  --text-nav-idle: rgba(15,23,42,0.5);
+
+  /* Theme toggle icon color */
+  --toggle-color: #f59e0b;
+}
+
+/* Smooth theme transition */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 * {

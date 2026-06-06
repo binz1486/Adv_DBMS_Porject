@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useThemeColors } from '../../utils/theme';
 
 const DOMAIN_ICONS = {
   'Air Quality': (
@@ -43,48 +44,30 @@ const DOMAIN_COLORS = {
 };
 
 export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose, onAddTab, allTabs }) {
+  const t = useThemeColors();
   const scrollRef = useRef(null);
 
-  // Scroll-wheel horizontal scroll
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const handler = (e) => {
-      if (e.deltaY !== 0) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      }
+      if (e.deltaY !== 0) { e.preventDefault(); el.scrollLeft += e.deltaY; }
     };
     el.addEventListener('wheel', handler, { passive: false });
     return () => el.removeEventListener('wheel', handler);
   }, []);
 
-  const closedTabs = allTabs.filter(t => !openTabs.includes(t));
+  const closedTabs = allTabs.filter(tab => !openTabs.includes(tab));
 
   return (
     <div style={{
-      position: 'sticky',
-      top: '56px',
-      zIndex: 35,
-      background: '#0d1117',
-      borderBottom: '1px solid #1e2433',
-      display: 'flex',
-      alignItems: 'stretch',
-      minHeight: '38px',
-      userSelect: 'none',
+      position: 'sticky', top: '56px', zIndex: 35,
+      background: t.bgSurface,
+      borderBottom: `1px solid ${t.borderLight}`,
+      display: 'flex', alignItems: 'stretch', minHeight: '38px', userSelect: 'none',
     }}>
       {/* Scrollable tab list */}
-      <div
-        ref={scrollRef}
-        style={{
-          display: 'flex',
-          alignItems: 'stretch',
-          overflowX: 'auto',
-          flex: 1,
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}
-      >
+      <div ref={scrollRef} style={{ display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: 1, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
         {openTabs.map((tab) => {
           const isActive = tab === activeTab;
           const color = DOMAIN_COLORS[tab] || '#10b981';
@@ -93,71 +76,33 @@ export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose,
               key={tab}
               onClick={() => onSelect(tab)}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px',
-                padding: '0 16px 0 14px',
-                cursor: 'pointer',
-                borderRight: '1px solid #1e2433',
-                minWidth: 'max-content',
-                position: 'relative',
-                background: isActive ? '#161b27' : 'transparent',
-                color: isActive ? '#e2e8f0' : 'rgba(148,163,184,0.55)',
-                fontSize: '12px',
-                fontWeight: isActive ? 600 : 500,
+                display: 'flex', alignItems: 'center', gap: '7px',
+                padding: '0 16px 0 14px', cursor: 'pointer',
+                borderRight: `1px solid ${t.borderLight}`,
+                minWidth: 'max-content', position: 'relative',
+                background: isActive ? t.bgCard : 'transparent',
+                color: isActive ? t.textPrimary : t.textMuted,
+                fontSize: '12px', fontWeight: isActive ? 600 : 500,
                 transition: 'background 0.15s, color 0.15s',
               }}
-              onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = '#111622'; e.currentTarget.style.color = '#94a3b8'; }}
-              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(148,163,184,0.55)'; } }}
+              onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = t.bgCard; e.currentTarget.style.color = t.textSecondary; } }}
+              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = t.textMuted; } }}
             >
-              {/* Active bottom-border accent */}
               {isActive && (
-                <div style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  height: '2px',
-                  background: color,
-                }} />
+                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', background: color }} />
               )}
-              {/* Icon */}
-              <span style={{ color: isActive ? color : 'inherit', display: 'flex', flexShrink: 0 }}>
-                {DOMAIN_ICONS[tab]}
-              </span>
-              {/* Label */}
+              <span style={{ color: isActive ? color : 'inherit', display: 'flex', flexShrink: 0 }}>{DOMAIN_ICONS[tab]}</span>
               <span style={{ whiteSpace: 'nowrap' }}>{tab}</span>
-              {/* Extension pill */}
-              <span style={{
-                fontSize: '9px',
-                fontWeight: 700,
-                color: isActive ? color : 'rgba(100,116,139,0.5)',
-                fontFamily: 'monospace',
-                letterSpacing: '0.5px',
-              }}></span>
-              {/* Close button */}
               <button
                 onClick={e => { e.stopPropagation(); onClose(tab); }}
                 style={{
-                  marginLeft: '4px',
-                  width: '16px',
-                  height: '16px',
-                  borderRadius: '3px',
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'rgba(148,163,184,0.4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  fontSize: '11px',
-                  lineHeight: 1,
-                  padding: 0,
-                  flexShrink: 0,
+                  marginLeft: '4px', width: '16px', height: '16px', borderRadius: '3px', border: 'none',
+                  background: 'transparent', color: t.textDimmest, display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', cursor: 'pointer', fontSize: '11px', lineHeight: 1, padding: 0, flexShrink: 0,
                   transition: 'background 0.1s, color 0.1s',
                 }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.15)'; e.currentTarget.style.color = '#ef4444'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(148,163,184,0.4)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = t.textDimmest; }}
                 title={`Close ${tab}`}
               >×</button>
             </div>
@@ -167,35 +112,17 @@ export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose,
 
       {/* Right side: add closed tabs back */}
       {closedTabs.length > 0 && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          borderLeft: '1px solid #1e2433',
-          padding: '0 6px',
-          gap: '2px',
-          flexShrink: 0,
-        }}>
+        <div style={{ display: 'flex', alignItems: 'center', borderLeft: `1px solid ${t.borderLight}`, padding: '0 6px', gap: '2px', flexShrink: 0 }}>
           {closedTabs.map(tab => (
             <button
-              key={tab}
-              onClick={() => onAddTab(tab)}
-              title={`Reopen ${tab}`}
+              key={tab} onClick={() => onAddTab(tab)} title={`Reopen ${tab}`}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '3px 8px',
-                borderRadius: '5px',
-                border: 'none',
-                background: 'transparent',
-                color: 'rgba(100,116,139,0.5)',
-                cursor: 'pointer',
-                fontSize: '10px',
-                fontWeight: 600,
-                transition: 'background 0.15s, color 0.15s',
+                display: 'flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '5px',
+                border: 'none', background: 'transparent', color: t.textMuted, cursor: 'pointer',
+                fontSize: '10px', fontWeight: 600, transition: 'background 0.15s, color 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#94a3b8'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(100,116,139,0.5)'; }}
+              onMouseEnter={e => { e.currentTarget.style.background = t.bgCard; e.currentTarget.style.color = t.textSecondary; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = t.textMuted; }}
             >
               <span style={{ color: DOMAIN_COLORS[tab], display: 'flex' }}>{DOMAIN_ICONS[tab]}</span>
               <span>{tab}</span>
@@ -204,7 +131,6 @@ export default function AnalysisTabBar({ openTabs, activeTab, onSelect, onClose,
         </div>
       )}
 
-      {/* Suppress scrollbar CSS */}
       <style>{`div::-webkit-scrollbar { display: none; }`}</style>
     </div>
   );

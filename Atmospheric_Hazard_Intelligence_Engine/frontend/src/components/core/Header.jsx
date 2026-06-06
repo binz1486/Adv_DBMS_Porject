@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../App';
+import { useAuth, useTheme } from '../../App';
 
 const DB_NAME = 'AHIE_DB';
 
@@ -26,17 +26,45 @@ function useSessionTimer(loginTimeISO) {
   return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 
+/** Sun icon SVG */
+function SunIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="5"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+  );
+}
+
+/** Moon icon SVG */
+function MoonIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  );
+}
+
 export default function Header() {
   const { user, onLogout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const sessionTime = useSessionTimer(user?.loginTime);
+  const isDark = theme === 'dark';
 
   return (
     <header style={{
       width: '100%',
       height: '56px',
-      background: 'rgba(10,14,26,0.92)',
+      background: 'var(--header-bg)',
       backdropFilter: 'blur(16px)',
-      borderBottom: '1px solid #1a2035',
+      borderBottom: '1px solid var(--header-border)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -70,25 +98,25 @@ export default function Header() {
           borderRadius: '20px',
         }}>
           <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
-          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', fontWeight: 600, letterSpacing: '0.5px' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '10px', fontWeight: 600, letterSpacing: '0.5px' }}>
             CONNECTED
           </span>
         </div>
       </div>
 
-      {/* Right: Session Timer + Logout */}
+      {/* Right: Session Timer + Theme Toggle + Logout */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
 
         {/* Session time */}
         <div style={{ textAlign: 'right' }}>
           <div style={{
-            color: 'rgba(255,255,255,0.25)',
+            color: 'var(--text-dimmest)',
             fontSize: '9px', fontWeight: 700,
             letterSpacing: '1.5px', textTransform: 'uppercase',
             marginBottom: '2px',
           }}>Session Time</div>
           <div style={{
-            color: '#fff',
+            color: 'var(--text-primary)',
             fontSize: '15px', fontWeight: 800,
             fontVariantNumeric: 'tabular-nums',
             letterSpacing: '1px',
@@ -96,7 +124,7 @@ export default function Header() {
           }}>{sessionTime}</div>
         </div>
 
-        <div style={{ width: '1px', height: '28px', background: '#1a2035' }} />
+        <div style={{ width: '1px', height: '28px', background: 'var(--separator)' }} />
 
         {/* User email pill */}
         {user?.email && (
@@ -110,13 +138,39 @@ export default function Header() {
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
               <circle cx="12" cy="7" r="4"/>
             </svg>
-            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', fontWeight: 500 }}>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '11px', fontWeight: 500 }}>
               {user.email}
             </span>
           </div>
         )}
 
-        <div style={{ width: '1px', height: '28px', background: '#1a2035' }} />
+        <div style={{ width: '1px', height: '28px', background: 'var(--separator)' }} />
+
+        {/* ── Theme Toggle ── */}
+        <button
+          onClick={toggleTheme}
+          title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: '34px', height: '34px',
+            background: isDark ? 'rgba(148,163,184,0.08)' : 'rgba(245,158,11,0.1)',
+            border: `1px solid ${isDark ? 'rgba(148,163,184,0.2)' : 'rgba(245,158,11,0.3)'}`,
+            borderRadius: '8px',
+            cursor: 'pointer',
+            color: 'var(--toggle-color)',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.background = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(245,158,11,0.2)';
+            e.currentTarget.style.transform = 'scale(1.05)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.background = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(245,158,11,0.1)';
+            e.currentTarget.style.transform = 'scale(1)';
+          }}
+        >
+          {isDark ? <SunIcon /> : <MoonIcon />}
+        </button>
 
         {/* Logout */}
         <button

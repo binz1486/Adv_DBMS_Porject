@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, Tooltip, ResponsiveContainer, Cell, RadialBarChart, RadialBar, XAxis, YAxis, PieChart, Pie } from 'recharts';
 import { intelligenceApi } from '../../services/api';
-import { C, TT_STYLE, TICK, GRID, H, ChartBox } from '../core/AnalysisShared';
+import { C, useChartConfig, H, ChartBox } from '../core/AnalysisShared';
 
 export function WeatherPanel({ view }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { TT_STYLE, TICK, GRID } = useChartConfig();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -48,43 +49,43 @@ export function WeatherPanel({ view }) {
     }));
   };
 
-  if (loading) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>Connecting to Meteorological Satellites...</div>;
+  if (loading) return <div style={{ color: 'rgba(148,163,184,0.7)', padding: '40px', textAlign: 'center' }}>Connecting to Meteorological Satellites...</div>;
   if (error) return <div style={{ color: '#ef4444', padding: '40px', textAlign: 'center' }}>{error}</div>;
-  if (data.length === 0) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: '40px', textAlign: 'center' }}>No weather records found in database.</div>;
+  if (data.length === 0) return <div style={{ color: 'rgba(148,163,184,0.7)', padding: '40px', textAlign: 'center' }}>No weather records found in database.</div>;
 
   const weatherStats = processWeatherData();
 
   if (view === 'Graphs') return (
-    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Temperature & Humidity Dynamics" style={{ gridColumn:'span 2' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <ChartBox title="Temperature & Humidity Dynamics" style={{ gridColumn: 'span 2' }}>
         <ResponsiveContainer width="100%" height={H}>
           <LineChart data={weatherStats}>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Line type="monotone" dataKey="temperature" stroke="#ef4444" strokeWidth={2.5} dot={false} name="Temp (°C)" animationDuration={1200}/>
-            <Line type="monotone" dataKey="humidity" stroke="#3b82f6" strokeWidth={2.5} dot={false} name="Humidity (%)" animationDuration={1200}/>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Line type="monotone" dataKey="temperature" stroke="#ef4444" strokeWidth={2.5} dot={false} name="Temp (°C)" animationDuration={1200} />
+            <Line type="monotone" dataKey="humidity" stroke="#3b82f6" strokeWidth={2.5} dot={false} name="Humidity (%)" animationDuration={1200} />
           </LineChart>
         </ResponsiveContainer>
       </ChartBox>
       <ChartBox title="Precipitation Intensity">
         <ResponsiveContainer width="100%" height={H}>
           <AreaChart data={weatherStats}>
-            <defs><linearGradient id="raing" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/><stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/></linearGradient></defs>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Area type="monotone" dataKey="rainfall_mm" stroke="#3b82f6" strokeWidth={3} fill="url(#raing)" name="Rainfall (mm)" animationDuration={1200}/>
+            <defs><linearGradient id="raing" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} /><stop offset="95%" stopColor="#3b82f6" stopOpacity={0} /></linearGradient></defs>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Area type="monotone" dataKey="rainfall_mm" stroke="#3b82f6" strokeWidth={3} fill="url(#raing)" name="Rainfall (mm)" animationDuration={1200} />
           </AreaChart>
         </ResponsiveContainer>
       </ChartBox>
       <ChartBox title="Atmospheric Wind Flow">
         <ResponsiveContainer width="100%" height={H}>
           <LineChart data={weatherStats}>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Line type="monotone" dataKey="wind_speed" stroke="#10b981" strokeWidth={2.5} dot={{ fill:'#10b981', r:3 }} name="Wind (km/h)" animationDuration={1200}/>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Line type="monotone" dataKey="wind_speed" stroke="#10b981" strokeWidth={2.5} dot={{ fill: '#10b981', r: 3 }} name="Wind (km/h)" animationDuration={1200} />
           </LineChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -92,36 +93,36 @@ export function WeatherPanel({ view }) {
   );
 
   if (view === 'Histogram') return (
-    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
-      <ChartBox title="Integrated Weather Metrics" style={{ gridColumn:'span 2' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <ChartBox title="Integrated Weather Metrics" style={{ gridColumn: 'span 2' }}>
         <ResponsiveContainer width="100%" height={H + 40}>
           <BarChart data={weatherStats}>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="temperature" fill="#ef4444" radius={[3,3,0,0]} name="Temp (°C)" barSize={12} animationDuration={1200}/>
-            <Bar dataKey="humidity" fill="#3b82f6" radius={[3,3,0,0]} name="Humidity (%)" barSize={12} animationDuration={1200}/>
-            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[3,3,0,0]} name="Rainfall (mm)" barSize={12} animationDuration={1200}/>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Bar dataKey="temperature" fill="#ef4444" radius={[3, 3, 0, 0]} name="Temp (°C)" barSize={12} animationDuration={1200} />
+            <Bar dataKey="humidity" fill="#3b82f6" radius={[3, 3, 0, 0]} name="Humidity (%)" barSize={12} animationDuration={1200} />
+            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[3, 3, 0, 0]} name="Rainfall (mm)" barSize={12} animationDuration={1200} />
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
       <ChartBox title="Thermal Gradient Analysis">
         <ResponsiveContainer width="100%" height={H}>
           <BarChart data={weatherStats}>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="temperature" fill="#ef4444" radius={[6,6,0,0]} name="Temp (°C)" animationDuration={1200} barSize={24}/>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Bar dataKey="temperature" fill="#ef4444" radius={[6, 6, 0, 0]} name="Temp (°C)" animationDuration={1200} barSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
       <ChartBox title="Volumetric Rain Distribution">
         <ResponsiveContainer width="100%" height={H}>
           <BarChart data={weatherStats}>
-            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK}/>
-            <YAxis axisLine={false} tickLine={false} tick={TICK}/>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[6,6,0,0]} name="Rainfall (mm)" animationDuration={1200} barSize={24}/>
+            {GRID}<XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK} />
+            <YAxis axisLine={false} tickLine={false} tick={TICK} />
+            <Tooltip contentStyle={TT_STYLE} />
+            <Bar dataKey="rainfall_mm" fill="#06b6d4" radius={[6, 6, 0, 0]} name="Rainfall (mm)" animationDuration={1200} barSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -130,22 +131,22 @@ export function WeatherPanel({ view }) {
 
   const pieData = weatherStats.slice(-4).map((d, i) => ({ name: d.month, value: d.temperature, fill: C[i % C.length] }));
   return (
-    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'20px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
       <ChartBox title="Seasonal Thermal Mix">
         <ResponsiveContainer width="100%" height={H}>
           <PieChart>
-            <Tooltip contentStyle={TT_STYLE}/>
+            <Tooltip contentStyle={TT_STYLE} />
             <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value" animationDuration={1200}>
-              {pieData.map((_,i)=><Cell key={i} fill={C[i%C.length]} strokeWidth={0}/>)}
+              {pieData.map((_, i) => <Cell key={i} fill={C[i % C.length]} strokeWidth={0} />)}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
       </ChartBox>
       <ChartBox title="Cyclical Humidity Mapping">
         <ResponsiveContainer width="100%" height={H}>
-          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={weatherStats.map((d,i)=>({ name:d.month, value:d.humidity, fill:C[i%C.length] }))} startAngle={180} endAngle={0}>
-            <Tooltip contentStyle={TT_STYLE}/>
-            <RadialBar dataKey="value" cornerRadius={4} animationDuration={1200}/>
+          <RadialBarChart cx="50%" cy="50%" innerRadius={20} outerRadius={110} data={weatherStats.map((d, i) => ({ name: d.month, value: d.humidity, fill: C[i % C.length] }))} startAngle={180} endAngle={0}>
+            <Tooltip contentStyle={TT_STYLE} />
+            <RadialBar dataKey="value" cornerRadius={4} animationDuration={1200} />
           </RadialBarChart>
         </ResponsiveContainer>
       </ChartBox>

@@ -32,15 +32,29 @@ function MainContent() {
 }
 
 export const AuthContext = createContext(null);
+export const ThemeContext = createContext(null);
 
 export function useAuth() {
   return useContext(AuthContext);
+}
+
+export function useTheme() {
+  return useContext(ThemeContext);
 }
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('ahie_theme') || 'dark');
+
+  // Apply theme attribute to root element whenever theme changes
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('ahie_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
 
   // On mount: restore session from sessionStorage
   useEffect(() => {
@@ -79,45 +93,47 @@ export default function App() {
   const sidebarWidth = isSidebarCollapsed ? '64px' : '240px';
 
   return (
-    <AuthContext.Provider value={{ user, onLogout: handleLogout }}>
-      <BrowserRouter>
-        <SecurityWrapper user={user} onLogout={handleLogout}>
-          <div style={{ display: 'flex', minHeight: '100vh', background: '#060810', color: '#fff' }}>
-            {/* Fixed Sidebar */}
-            <Sidebar onCollapse={(c) => setIsSidebarCollapsed(c)} />
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      <AuthContext.Provider value={{ user, onLogout: handleLogout }}>
+        <BrowserRouter>
+          <SecurityWrapper user={user} onLogout={handleLogout}>
+            <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
+              {/* Fixed Sidebar */}
+              <Sidebar onCollapse={(c) => setIsSidebarCollapsed(c)} />
 
-            {/* Main Content */}
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: '100vh',
-                paddingLeft: sidebarWidth,
-                paddingTop: '56px',
-                transition: 'padding-left 0.3s ease',
-              }}
-            >
-              {/* Fixed Header */}
+              {/* Main Content */}
               <div
                 style={{
-                  position: 'fixed',
-                  top: 0,
-                  right: 0,
-                  left: sidebarWidth,
-                  height: '56px',
-                  zIndex: 40,
-                  transition: 'left 0.3s ease',
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minHeight: '100vh',
+                  paddingLeft: sidebarWidth,
+                  paddingTop: '56px',
+                  transition: 'padding-left 0.3s ease',
                 }}
               >
-                <Header />
-              </div>
+                {/* Fixed Header */}
+                <div
+                  style={{
+                    position: 'fixed',
+                    top: 0,
+                    right: 0,
+                    left: sidebarWidth,
+                    height: '56px',
+                    zIndex: 40,
+                    transition: 'left 0.3s ease',
+                  }}
+                >
+                  <Header />
+                </div>
 
-              <MainContent />
+                <MainContent />
+              </div>
             </div>
-          </div>
-        </SecurityWrapper>
-      </BrowserRouter>
-    </AuthContext.Provider>
+          </SecurityWrapper>
+        </BrowserRouter>
+      </AuthContext.Provider>
+    </ThemeContext.Provider>
   );
 }
