@@ -109,7 +109,7 @@ export default function SqlConsole() {
     setError(null);
     try {
       const res = await intelligenceApi.executeQuery(query);
-      setResults(res.data);
+      setResults(res);
     } catch (err) {
       setError(err.response?.data?.error || err.message);
       setResults(null);

@@ -21,13 +21,13 @@ export default function SecurityWrapper({ children, user, onLogout }) {
 
     // Log violation to database
     try {
-        await intelligenceApi.addSecurityLog({
-            email: user.email,
-            event: 'Security Policy Violation',
-            status: `${type} Attempt (${nextViolations}/${MAX_VIOLATIONS})`,
-            location: 'Narowal, PK',
-            device: navigator.userAgent
-        });
+      await intelligenceApi.addSecurityLog({
+        email: user.email,
+        event: 'Security Policy Violation',
+        status: `${type} Attempt (${nextViolations}/${MAX_VIOLATIONS})`,
+        location: 'Narowal, PK',
+        device: navigator.userAgent
+      });
     } catch (err) { console.error('Logging failed:', err); }
 
     if (nextViolations >= MAX_VIOLATIONS) {
@@ -68,26 +68,26 @@ export default function SecurityWrapper({ children, user, onLogout }) {
   }, [violations]);
 
   return (
-    <div 
-        onContextMenu={(e) => {
-            e.preventDefault();
-            handleViolation('Right-Click');
-        }}
-        onCopy={(e) => {
-            e.preventDefault();
-            handleViolation('Copy Content');
-        }}
-        style={{ 
-            height: '100%', position: 'relative', userSelect: 'none',
-            filter: isBlurred ? 'blur(20px)' : 'none',
-            transition: 'filter 0.3s ease'
-        }}
+    <div
+      onContextMenu={(e) => {
+        e.preventDefault();
+        handleViolation('Right-Click');
+      }}
+      onCopy={(e) => {
+        e.preventDefault();
+        handleViolation('Copy Content');
+      }}
+      style={{
+        height: '100%', position: 'relative', userSelect: 'none',
+        filter: isBlurred ? 'blur(20px)' : 'none',
+        transition: 'filter 0.3s ease'
+      }}
     >
       {isBlurred && (
         <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(0,0,0,0.8)', color: '#fff', fontSize: '18px', fontWeight: 800
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10000,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(0,0,0,0.8)', color: '#fff', fontSize: '18px', fontWeight: 800
         }}>
           🛡️ PRIVACY SHIELD ACTIVE: Focus required to view data
         </div>
@@ -96,19 +96,19 @@ export default function SecurityWrapper({ children, user, onLogout }) {
 
       {showWarning && (
         <div style={{
-            position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)',
-            background: 'rgba(239,68,68,0.95)', color: '#fff', padding: '12px 24px',
-            borderRadius: '12px', border: '1px solid rgba(255,255,255,0.2)',
-            zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px',
-            boxShadow: '0 12px 48px rgba(239,68,68,0.4)',
-            animation: 'slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+          position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)',
+          background: 'rgba(239,68,68,0.95)', color: '#fff', padding: '12px 24px',
+          borderRadius: '12px', border: '1px solid rgba(255,255,255,0.2)',
+          zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px',
+          boxShadow: '0 12px 48px rgba(239,68,68,0.4)',
+          animation: 'slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
         }}>
           <span style={{ fontSize: '20px' }}>🔐</span>
           <div>
             <div style={{ fontWeight: 800, fontSize: '13px' }}>SECURITY WARNING: {lastViolation.toUpperCase()} BLOCKED</div>
             <div style={{ fontSize: '11px', opacity: 0.8 }}>Violation {violations} of {MAX_VIOLATIONS}. Continuous infractions will result in session termination.</div>
           </div>
-          <button 
+          <button
             onClick={() => setShowWarning(false)}
             style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', marginLeft: '8px' }}
           >
